@@ -31,6 +31,9 @@ legacy/
 *.log
 tmp/
 
+# ---- 给 Windows 的拷贝包（生成物，体积大）----
+Windows版-拷贝这个/
+
 # ---- Windows 版（pc_app）构建产物 ----
 pc_app/.venv-win/
 pc_app/build/
