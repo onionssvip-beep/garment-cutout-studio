@@ -66,50 +66,55 @@ struct SingleWorkspaceView: View {
     }
 
     private var emptyDropZone: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Space.m) {
             ZStack {
                 Circle()
                     .fill(palette.elevatedBg)
                     .frame(width: 68, height: 68)
                 Image(systemName: "photo.badge.plus")
                     .font(.system(size: 28, weight: .light))
-                    .foregroundStyle(isDropTargeted ? palette.accent : palette.primaryText.opacity(0.75))
+                    .foregroundStyle(isDropTargeted ? palette.accent : palette.primaryText)
             }
 
-            VStack(spacing: 6) {
-                Text("拖入服装原图，或点击选择")
-                    .font(.system(size: 16, weight: .semibold))
+            VStack(spacing: Space.m) {
+                Text("拖入服装原图，开始精修")
+                    .font(.system(size: TypeScale.hero, weight: .semibold))
                     .foregroundStyle(palette.primaryText)
-                Text("支持 5000 万像素 JPG / PNG / TIFF / WEBP · 全程本地离线无损处理")
-                    .font(.system(size: 12))
-                    .foregroundStyle(palette.subtleText)
+                VStack(spacing: Space.xs) {
+                    Text("支持 JPG、PNG、TIFF、WEBP")
+                        .font(.system(size: TypeScale.body, weight: .regular))
+                        .foregroundStyle(palette.subtleText)
+                    Text("全程本地处理，图片不上传")
+                        .font(.system(size: TypeScale.body, weight: .regular))
+                        .foregroundStyle(palette.subtleText)
+                }
             }
 
             Button {
                 engine.pickSingleFile()
             } label: {
                 Text("选择原图")
-                    .font(.system(size: 13, weight: .medium))
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
+                    .font(.system(size: TypeScale.body, weight: .medium))
+                    .frame(height: ControlSize.primary)
+                    .padding(.horizontal, Space.xl)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                             .fill(palette.accent)
                     )
                     .foregroundStyle(Color.white)
             }
             .buttonStyle(.plain)
-            .padding(.top, 4)
+            .padding(.top, Space.m)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(palette.cardBg.opacity(palette.isDark ? 0.45 : 0.7))
+            RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
+                .fill(isDropTargeted ? palette.accentSoft.opacity(0.4) : Color.clear)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
                         .strokeBorder(
                             isDropTargeted ? palette.accent : palette.border,
-                            style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1.2, dash: [7, 6])
+                            style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1, dash: isDropTargeted ? [] : [7, 6])
                         )
                 )
         )
@@ -120,23 +125,26 @@ struct SingleWorkspaceView: View {
     }
 
     private var canvasTopBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Space.m) {
             if let url = engine.singleInputURL {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     Image(systemName: "doc.richtext")
-                        .font(.system(size: 12))
+                        .font(.system(size: TypeScale.caption))
                         .foregroundStyle(palette.subtleText)
+                    // 文件名限宽，超长中间省略，完整名称悬停可见
                     Text(url.lastPathComponent)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.system(size: TypeScale.caption, weight: .medium))
                         .foregroundStyle(palette.primaryText)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .frame(maxWidth: 300, alignment: .leading)
+                        .help(url.lastPathComponent)
                     if engine.singleWidth > 0 && engine.singleHeight > 0 {
                         Text("\(engine.singleWidth) × \(engine.singleHeight)")
-                            .font(.system(size: 11, design: .rounded))
+                            .font(.system(size: TypeScale.caption, design: .rounded))
                             .monospacedDigit()
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2.5)
+                            .padding(.horizontal, Space.s)
+                            .padding(.vertical, 2)
                             .background(Capsule().fill(palette.elevatedBg))
                             .foregroundStyle(palette.subtleText)
                     }
@@ -153,11 +161,11 @@ struct SingleWorkspaceView: View {
                             viewMode = mode
                         } label: {
                             Text(mode.rawValue)
-                                .font(.system(size: 11.5, weight: viewMode == mode ? .semibold : .regular))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
+                                .font(.system(size: TypeScale.caption, weight: viewMode == mode ? .semibold : .regular))
+                                .padding(.horizontal, Space.m)
+                                .frame(height: ControlSize.iconHit)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                                         .fill(viewMode == mode ? palette.cardBg : Color.clear)
                                 )
                                 .foregroundStyle(viewMode == mode ? palette.primaryText : palette.subtleText)
@@ -165,56 +173,63 @@ struct SingleWorkspaceView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(3)
+                .padding(2)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                         .fill(palette.elevatedBg)
                 )
             }
 
             // 缩放控制
-            HStack(spacing: 4) {
+            HStack(spacing: Space.xs) {
                 Button {
                     zoomScale = max(0.5, zoomScale - 0.25)
                     if zoomScale <= 1.0 { panOffset = .zero; lastPanOffset = .zero }
                 } label: {
                     Image(systemName: "minus")
-                        .font(.system(size: 11, weight: .medium))
-                        .frame(width: 24, height: 24)
+                        .font(.system(size: TypeScale.caption, weight: .medium))
+                        .frame(width: ControlSize.iconHit, height: ControlSize.iconHit)
                 }
                 .buttonStyle(.plain)
 
                 Button {
-                    withAnimation(.easeOut(duration: 0.16)) {
+                    withAnimation(.easeOut(duration: Motion.fast)) {
                         zoomScale = 1.0
                         panOffset = .zero
                         lastPanOffset = .zero
                     }
                 } label: {
-                    Text("\(Int(round(zoomScale * 100)))%")
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                    Text(zoomLabel)
+                        .font(.system(size: TypeScale.caption, weight: .medium, design: .rounded))
                         .monospacedDigit()
-                        .frame(minWidth: 38)
+                        .frame(minWidth: 44)
+                        .frame(height: ControlSize.iconHit)
                 }
                 .buttonStyle(.plain)
+                .help("适合窗口 · 按实际像素 100% 显示原图细节")
 
                 Button {
                     zoomScale = min(4.0, zoomScale + 0.25)
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 11, weight: .medium))
-                        .frame(width: 24, height: 24)
+                        .font(.system(size: TypeScale.caption, weight: .medium))
+                        .frame(width: ControlSize.iconHit, height: ControlSize.iconHit)
                 }
                 .buttonStyle(.plain)
             }
             .foregroundStyle(palette.primaryText)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, Space.xs)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                     .fill(palette.elevatedBg)
             )
         }
+    }
+
+    /// 明确区分"适合窗口"与"实际像素 100%"，避免把适配后的比例误认为原始像素比例。
+    private var zoomLabel: String {
+        let pct = Int(round(zoomScale * 100))
+        return pct == 100 ? "适合窗口" : "\(pct)%"
     }
 
     @ViewBuilder
@@ -310,54 +325,62 @@ struct SingleWorkspaceView: View {
                     .frame(width: fitted.width, height: fitted.height)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .stroke(palette.border, lineWidth: 1)
         )
         .shadow(color: .black.opacity(palette.isDark ? 0.35 : 0.08), radius: 14, y: 4)
     }
 
     private var processingOverlay: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Space.m) {
             ProgressView()
                 .controlSize(.regular)
-            Text("正在高精度精修...")
-                .font(.system(size: 13, weight: .medium))
+            // 不显示伪造百分比：没有真实进度数据
+            Text("正在高精度精修…")
+                .font(.system(size: TypeScale.body, weight: .medium))
                 .foregroundStyle(palette.primaryText)
+            if engine.singleWidth * engine.singleHeight > 20_000_000 {
+                Text("大图处理中，请稍候")
+                    .font(.system(size: TypeScale.caption, weight: .regular))
+                    .foregroundStyle(palette.subtleText)
+            }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 18)
+        .padding(.horizontal, Space.xl)
+        .padding(.vertical, Space.l)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
                 .fill(.ultraThinMaterial)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
                         .stroke(palette.border, lineWidth: 1)
                 )
+                .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         )
     }
 
     private var bottomActionBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Space.m) {
+            // 次按钮：更换原图
             Button {
                 engine.pickSingleFile()
             } label: {
                 Label("更换原图", systemImage: "photo")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
+                    .font(.system(size: TypeScale.body, weight: .medium))
+                    .frame(height: ControlSize.secondary)
+                    .padding(.horizontal, Space.m)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                             .fill(palette.elevatedBg)
                     )
                     .foregroundStyle(palette.primaryText)
             }
             .buttonStyle(.plain)
 
-            // 结果指标
+            // 结果指标：辅助信息，不得挤压主按钮
             if engine.singleElapsed > 0 {
-                HStack(spacing: 10) {
+                HStack(spacing: Space.m) {
                     metricChip(icon: "clock", text: String(format: "%.2fs", engine.singleElapsed))
                     if engine.singleFileSize > 0 {
                         metricChip(icon: "internaldrive", text: formatBytes(engine.singleFileSize))
@@ -366,100 +389,135 @@ struct SingleWorkspaceView: View {
                         let txt = engine.singleIsPNG && engine.singleCornerRGB.count >= 4
                             ? "Alpha \(engine.singleCornerRGB[3])"
                             : "白底 \(engine.singleCornerRGB[0]),\(engine.singleCornerRGB[1]),\(engine.singleCornerRGB[2])"
-                        metricChip(icon: "checkmark.seal.fill", text: txt, accent: true)
+                        metricChip(icon: "checkmark.seal.fill", text: txt, state: .success)
                     }
                 }
             }
 
             Spacer()
 
+            // 已出结果：保存成片升为主按钮，重新精修退为次按钮
             if engine.singleOutputFileURL != nil {
-                Button {
-                    engine.exportSingleResult()
-                } label: {
-                    Label("保存无损成片", systemImage: "arrow.down.circle.fill")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(palette.elevatedBg)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .stroke(palette.border, lineWidth: 1)
-                                )
-                        )
-                        .foregroundStyle(palette.primaryText)
+                secondaryButton(title: "重新精修", icon: "wand.and.stars") {
+                    engine.processSingle(settings: settings)
                 }
-                .buttonStyle(.plain)
-            }
-
-            Button {
-                engine.processSingle(settings: settings)
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(engine.singleResultImage == nil ? "开始精修" : "重新精修")
-                        .font(.system(size: 12.5, weight: .semibold))
+                if engine.singleError.isEmpty {
+                    primaryButton(title: "保存成片", icon: "arrow.down.circle.fill") {
+                        engine.exportSingleResult()
+                    }
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(engine.engineStatus == "ready" && !engine.isProcessingSingle ? palette.accent : palette.accent.opacity(0.4))
-                )
-                .foregroundStyle(Color.white)
+            } else {
+                // 已导入未处理：开始精修为唯一主按钮
+                primaryButton(
+                    title: engine.isProcessingSingle ? "正在精修…" : "开始精修",
+                    icon: "wand.and.stars",
+                    enabled: engine.engineStatus == "ready" && !engine.isProcessingSingle
+                ) {
+                    engine.processSingle(settings: settings)
+                }
+                .disabled(engine.engineStatus != "ready" || engine.isProcessingSingle)
             }
-            .buttonStyle(.plain)
-            .disabled(engine.engineStatus != "ready" || engine.isProcessingSingle)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.m)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(palette.cardBg)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                         .stroke(palette.border, lineWidth: 1)
                 )
         )
     }
 
+    /// 实心主色按钮：每个阶段最多一个。
+    private func primaryButton(
+        title: String,
+        icon: String,
+        enabled: Bool = true,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: TypeScale.body, weight: .semibold))
+                .frame(height: ControlSize.primary)
+                .padding(.horizontal, Space.l)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .fill(enabled ? palette.accent : palette.accent.opacity(0.4))
+                )
+                .foregroundStyle(Color.white)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 描边次按钮。
+    private func secondaryButton(
+        title: String,
+        icon: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: TypeScale.body, weight: .medium))
+                .frame(height: ControlSize.secondary)
+                .padding(.horizontal, Space.m)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .fill(palette.elevatedBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                                .stroke(palette.border, lineWidth: 1)
+                        )
+                )
+                .foregroundStyle(palette.primaryText)
+        }
+        .buttonStyle(.plain)
+    }
+
     private func badgePill(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 10.5, weight: .semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3.5)
+            .font(.system(size: TypeScale.badge, weight: .medium))
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, 3)
             .background(Capsule().fill(Color.black.opacity(0.55)))
             .foregroundStyle(Color.white)
     }
 
-    private func metricChip(icon: String, text: String, accent: Bool = false) -> some View {
-        HStack(spacing: 4) {
+    /// 指标状态：成功状态用图标 + 语义色，不单靠颜色区分。
+    private enum MetricState {
+        case normal
+        case success
+    }
+
+    private func metricChip(icon: String, text: String, state: MetricState = .normal) -> some View {
+        HStack(spacing: Space.xs) {
             Image(systemName: icon)
-                .font(.system(size: 10.5))
+                .font(.system(size: TypeScale.caption))
             Text(text)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(size: TypeScale.caption, weight: .medium, design: .rounded))
                 .monospacedDigit()
         }
-        .foregroundStyle(accent ? Color.green : palette.subtleText)
+        .foregroundStyle(state == .success ? palette.success : palette.subtleText)
     }
 
     private func errorBanner(_ text: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(palette.warning)
             Text(text)
-                .font(.system(size: 12))
+                .font(.system(size: TypeScale.body, weight: .regular))
                 .foregroundStyle(palette.primaryText)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.m)
         .background(
-            Capsule()
+            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 .fill(palette.cardBg)
-                .overlay(Capsule().stroke(Color.orange.opacity(0.45), lineWidth: 1))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .stroke(palette.warning.opacity(0.45), lineWidth: 1)
+                )
                 .shadow(color: .black.opacity(0.2), radius: 8)
         )
     }

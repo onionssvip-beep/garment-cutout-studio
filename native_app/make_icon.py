@@ -9,7 +9,6 @@ def draw_icon(size: int) -> Image.Image:
     # 2x 超采样绘制，保证锯齿极度细腻
     s = size * 2
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
 
     pad = int(s * 0.08)
     box = [pad, pad, s - pad, s - pad]
@@ -19,36 +18,24 @@ def draw_icon(size: int) -> Image.Image:
     mask = Image.new("L", (s, s), 0)
     ImageDraw.Draw(mask).rounded_rectangle(box, radius=radius, fill=255)
 
-    # 背景：左上深邃工作室炭黑 -> 右下纯净柔和白灰（呼应“原图 -> 纯白底”）
-    bg = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    # 背景：纯白底（呼应"白底精修"的最终产出）
+    bg = Image.new("RGBA", (s, s), (255, 255, 255, 255))
     bg_draw = ImageDraw.Draw(bg)
-    for y in range(s):
-        t = y / max(1, s - 1)
-        r = int(24 + t * 20)
-        g = int(26 + t * 22)
-        b = int(32 + t * 26)
-        bg_draw.line([(0, y), (s, y)], fill=(r, g, b, 255))
 
-    # 右半侧纯白背景板（象征 255 纯白精修）
-    split_x = int(s * 0.50)
-    bg_draw.rectangle([split_x, 0, s, s], fill=(248, 249, 252, 255))
-
-    # 微妙的中间分割光束
-    bg_draw.rectangle([split_x - int(s * 0.008), 0, split_x + int(s * 0.008), s], fill=(54, 132, 255, 235))
-
-    # 极简服装衣架轮廓（居中，左侧浅银白、右侧深炭黑，形成极简双色反差）
+    # 极简服装衣架，居中置入
     cx = s * 0.50
-    cy = s * 0.53
-    w = s * 0.54
-    h = s * 0.26
-    stroke = max(4, int(s * 0.036))
+    cy = s * 0.545
+    w = s * 0.56
+    h = s * 0.27
+    stroke = max(4, int(s * 0.038))
 
-    # 绘制左半衣架（亮白）与右半衣架（深墨）
+    ink = (26, 28, 34, 255)
+
     def draw_hanger_layer(color):
         layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         # 顶部挂钩弧线
-        hook_r = s * 0.068
+        hook_r = s * 0.070
         hook_top = cy - h * 0.5 - hook_r * 1.95
         d.arc(
             [cx - hook_r, hook_top, cx + hook_r, hook_top + hook_r * 2],
@@ -73,21 +60,15 @@ def draw_icon(size: int) -> Image.Image:
             d.ellipse([pt[0] - r_cap, pt[1] - r_cap, pt[0] + r_cap, pt[1] + r_cap], fill=color)
         return layer
 
-    left_hanger = draw_hanger_layer((245, 247, 252, 255))
-    right_hanger = draw_hanger_layer((28, 30, 36, 255))
+    bg.alpha_composite(draw_hanger_layer(ink))
 
-    left_crop = left_hanger.crop((0, 0, split_x, s))
-    right_crop = right_hanger.crop((split_x, 0, s, s))
-    bg.alpha_composite(left_crop, (0, 0))
-    bg.alpha_composite(right_crop, (split_x, 0))
-
-    # 极细高光外描边
+    # 极细描边：白底图标在浅色桌面上需要边界才能辨认
     border_layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     ImageDraw.Draw(border_layer).rounded_rectangle(
-        [pad + 2, pad + 2, s - pad - 2, s - pad - 2],
+        [pad + 1, pad + 1, s - pad - 1, s - pad - 1],
         radius=radius,
-        outline=(255, 255, 255, 45),
-        width=max(2, int(s * 0.008)),
+        outline=(0, 0, 0, 30),
+        width=max(2, int(s * 0.006)),
     )
     bg.alpha_composite(border_layer)
 

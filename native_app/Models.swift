@@ -58,6 +58,48 @@ enum StudioTheme: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - 设计令牌（依据《界面美化优化方案》V1.0 第六章）
+
+/// 字号层级：普通正文不低于 12px，主要操作文字 13px。
+enum TypeScale {
+    static let hero: CGFloat = 20        // 空状态主标题
+    static let panelTitle: CGFloat = 16  // 面板 / 页面标题
+    static let cardTitle: CGFloat = 14   // 卡片标题
+    static let body: CGFloat = 13        // 正文、按钮、参数名称
+    static let caption: CGFloat = 12     // 辅助说明、路径、指标
+    static let badge: CGFloat = 11       // 图片上的临时角标
+}
+
+/// 间距令牌：统一为 4/8/12/16/24/32，不再使用零散数值。
+enum Space {
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 24
+    static let xxl: CGFloat = 32
+}
+
+/// 圆角令牌：控件 8 / 卡片 12 / 大浮层 16。
+enum Radius {
+    static let control: CGFloat = 8
+    static let card: CGFloat = 12
+    static let overlay: CGFloat = 16
+}
+
+/// 控件高度令牌。
+enum ControlSize {
+    static let primary: CGFloat = 36   // 主按钮
+    static let secondary: CGFloat = 32 // 次按钮
+    static let iconHit: CGFloat = 28   // 图标按钮点击区域
+}
+
+/// 动效时长统一 160–200ms。
+enum Motion {
+    static let fast: Double = 0.16
+    static let normal: Double = 0.18
+}
+
 struct ThemePalette {
     let windowBg: Color
     let canvasBg: Color
@@ -68,46 +110,76 @@ struct ThemePalette {
     let subtleText: Color
     let primaryText: Color
     let accent: Color
+    let accentHover: Color
+    let accentSoft: Color
+    let success: Color
+    let danger: Color
+    let warning: Color
     let isDark: Bool
 
     static let light = ThemePalette(
-        windowBg: Color(red: 0.965, green: 0.967, blue: 0.975),
-        canvasBg: Color(red: 0.935, green: 0.938, blue: 0.948),
-        sidebarBg: Color(red: 0.985, green: 0.986, blue: 0.992),
-        cardBg: Color.white,
-        elevatedBg: Color(red: 0.945, green: 0.948, blue: 0.958),
-        border: Color.black.opacity(0.08),
-        subtleText: Color.black.opacity(0.52),
-        primaryText: Color.black.opacity(0.88),
-        accent: Color(red: 0.13, green: 0.48, blue: 0.96),
+        windowBg: Color(hex: 0xF5F6F8),
+        canvasBg: Color(hex: 0xECEFF1),
+        sidebarBg: Color(hex: 0xF5F6F8),
+        cardBg: Color(hex: 0xFFFFFF),
+        elevatedBg: Color(hex: 0xF0F2F5),
+        border: Color(hex: 0xE2E5E9),
+        subtleText: Color(hex: 0x5F6672),
+        primaryText: Color(hex: 0x1D2129),
+        accent: Color(hex: 0x217AF5),
+        accentHover: Color(hex: 0x1A68D1),
+        accentSoft: Color(hex: 0xEAF2FF),
+        success: Color(hex: 0x16794A),
+        danger: Color(hex: 0xB42318),
+        warning: Color(hex: 0x92590A),
         isDark: false
     )
 
     static let neutralGray = ThemePalette(
-        windowBg: Color(red: 0.20, green: 0.205, blue: 0.215),
-        canvasBg: Color(red: 0.165, green: 0.17, blue: 0.18),
-        sidebarBg: Color(red: 0.225, green: 0.23, blue: 0.242),
-        cardBg: Color(red: 0.265, green: 0.27, blue: 0.285),
-        elevatedBg: Color(red: 0.30, green: 0.306, blue: 0.322),
-        border: Color.white.opacity(0.09),
-        subtleText: Color.white.opacity(0.58),
-        primaryText: Color.white.opacity(0.92),
-        accent: Color(red: 0.28, green: 0.62, blue: 1.0),
+        windowBg: Color(hex: 0x2A2B2F),
+        canvasBg: Color(hex: 0x1E1F22),
+        sidebarBg: Color(hex: 0x2A2B2F),
+        cardBg: Color(hex: 0x34363B),
+        elevatedBg: Color(hex: 0x3E4046),
+        border: Color(hex: 0x44464D),
+        subtleText: Color(hex: 0xB4B8C2),
+        primaryText: Color(hex: 0xF2F3F5),
+        accent: Color(hex: 0x4799FF),
+        accentHover: Color(hex: 0x68AAFF),
+        accentSoft: Color(hex: 0x17365E),
+        success: Color(hex: 0x63C994),
+        danger: Color(hex: 0xFF8A80),
+        warning: Color(hex: 0xF2B84B),
         isDark: true
     )
 
     static let dark = ThemePalette(
-        windowBg: Color(red: 0.085, green: 0.088, blue: 0.098),
-        canvasBg: Color(red: 0.055, green: 0.058, blue: 0.068),
-        sidebarBg: Color(red: 0.105, green: 0.108, blue: 0.12),
-        cardBg: Color(red: 0.14, green: 0.144, blue: 0.16),
-        elevatedBg: Color(red: 0.18, green: 0.185, blue: 0.205),
-        border: Color.white.opacity(0.09),
-        subtleText: Color.white.opacity(0.55),
-        primaryText: Color.white.opacity(0.93),
-        accent: Color(red: 0.26, green: 0.60, blue: 1.0),
+        windowBg: Color(hex: 0x16171B),
+        canvasBg: Color(hex: 0x0E0F11),
+        sidebarBg: Color(hex: 0x16171B),
+        cardBg: Color(hex: 0x222328),
+        elevatedBg: Color(hex: 0x2C2E33),
+        border: Color(hex: 0x383A40),
+        subtleText: Color(hex: 0xB4B8C2),
+        primaryText: Color(hex: 0xF2F3F5),
+        accent: Color(hex: 0x4799FF),
+        accentHover: Color(hex: 0x68AAFF),
+        accentSoft: Color(hex: 0x17365E),
+        success: Color(hex: 0x63C994),
+        danger: Color(hex: 0xFF8A80),
+        warning: Color(hex: 0xF2B84B),
         isDark: true
     )
+}
+
+extension Color {
+    /// 以 0xRRGGBB 形式构造颜色，避免到处写 rgb 小数。
+    init(hex: UInt32, opacity: Double = 1.0) {
+        let r = Double((hex >> 16) & 0xFF) / 255.0
+        let g = Double((hex >> 8) & 0xFF) / 255.0
+        let b = Double(hex & 0xFF) / 255.0
+        self.init(.sRGB, red: r, green: g, blue: b, opacity: opacity)
+    }
 }
 
 enum WorkspaceMode: String, CaseIterable, Identifiable {
@@ -138,8 +210,8 @@ enum OutputFormat: String, CaseIterable, Identifiable {
 
     var detailLabel: String {
         switch self {
-        case .jpg: return "严格 RGB(255,255,255) · 最高画质无抽样"
-        case .png: return "完整 RGBA 透明通道 · 原始分辨率无损"
+        case .jpg: return "纯白底 RGB(255,255,255)"
+        case .png: return "RGBA 透明通道 · 原始分辨率"
         }
     }
 }

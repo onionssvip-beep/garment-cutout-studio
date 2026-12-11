@@ -86,80 +86,81 @@ struct MainStudioView: View {
         .background(palette.windowBg)
         .overlay(alignment: .top) {
             if !engine.toastMessage.isEmpty {
-                Text(engine.toastMessage)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(palette.primaryText)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .background(
-                        Capsule()
-                            .fill(palette.cardBg)
-                            .overlay(Capsule().stroke(palette.border, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
-                    )
-                    .padding(.top, 58)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                HStack(spacing: Space.s) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: TypeScale.body))
+                        .foregroundStyle(palette.accent)
+                    Text(engine.toastMessage)
+                        .font(.system(size: TypeScale.body, weight: .medium))
+                        .foregroundStyle(palette.primaryText)
+                }
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.m)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .fill(palette.cardBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                                .stroke(palette.border, lineWidth: 1)
+                        )
+                        .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
+                )
+                .padding(.top, 58)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.2), value: engine.toastMessage)
+        .animation(.easeOut(duration: Motion.normal), value: engine.toastMessage)
     }
 
     private var topHeaderBar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.l) {
             // 为 macOS 交通灯按钮留出优雅空间
             Spacer().frame(width: 68)
 
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [palette.accent, palette.accent.opacity(0.72)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+            HStack(spacing: Space.s) {
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .fill(palette.accent)
                     .frame(width: 22, height: 22)
                     .overlay(
                         Image(systemName: "sparkles")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white)
                     )
                 Text("白底精修台")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: TypeScale.cardTitle, weight: .semibold))
                     .foregroundStyle(palette.primaryText)
             }
 
             Spacer()
 
             // 中央模式切换胶囊
-            HStack(spacing: 3) {
+            HStack(spacing: 2) {
                 ForEach(WorkspaceMode.allCases) { m in
                     Button {
-                        withAnimation(.easeInOut(duration: 0.15)) {
+                        withAnimation(.easeInOut(duration: Motion.fast)) {
                             mode = m
                         }
                     } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: Space.xs) {
                             Image(systemName: m == .single ? "photo.on.rectangle" : "square.stack.3d.up")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.system(size: TypeScale.caption, weight: .medium))
                             Text(m.rawValue)
-                                .font(.system(size: 12.5, weight: mode == m ? .semibold : .medium))
+                                .font(.system(size: TypeScale.caption, weight: mode == m ? .semibold : .regular))
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, Space.l)
+                        .frame(height: ControlSize.secondary)
                         .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                                 .fill(mode == m ? palette.cardBg : Color.clear)
-                                .shadow(color: mode == m ? .black.opacity(palette.isDark ? 0.25 : 0.06) : .clear, radius: 2, y: 1)
                         )
                         .foregroundStyle(mode == m ? palette.primaryText : palette.subtleText)
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(3)
+            .padding(2)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.control + 2, style: .continuous)
                     .fill(palette.elevatedBg)
             )
 
@@ -168,7 +169,7 @@ struct MainStudioView: View {
             // 引擎状态胶囊
             engineStatusPill
 
-            // 外观配色菜单（用户要求的界面颜色可选设置）
+            // 外观配色菜单：降低视觉权重
             Menu {
                 ForEach(StudioTheme.allCases) { option in
                     Button {
@@ -183,64 +184,59 @@ struct MainStudioView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     Circle()
                         .fill(theme.swatchColor)
-                        .frame(width: 10, height: 10)
+                        .frame(width: 9, height: 9)
                         .overlay(Circle().stroke(palette.border, lineWidth: 1))
-                    Text(theme.displayName)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(palette.primaryText)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                    Image(systemName: "paintpalette")
+                        .font(.system(size: TypeScale.caption, weight: .regular))
                         .foregroundStyle(palette.subtleText)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5.5)
+                .frame(width: ControlSize.iconHit, height: ControlSize.iconHit)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(palette.cardBg)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(palette.border, lineWidth: 1)
-                        )
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .fill(palette.elevatedBg.opacity(0.85))
                 )
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .help("外观配色：\(theme.displayName)")
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, Space.l)
         .frame(height: 50)
         .background(palette.windowBg)
     }
 
     private var engineStatusPill: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s) {
             if engine.engineStatus == "ready" {
                 Circle()
-                    .fill(Color.green)
+                    .fill(palette.success)
                     .frame(width: 7, height: 7)
-                Text("\(engine.deviceName) 就绪")
-                    .font(.system(size: 11.5, weight: .medium))
+                // 先表达状态，再表达技术信息；技术细节放悬停说明
+                Text("已就绪 · \(engine.deviceName) 加速")
+                    .font(.system(size: TypeScale.caption, weight: .medium))
                     .foregroundStyle(palette.subtleText)
+                    .help("本地推理引擎已就绪，设备：\(engine.deviceName)，模型加载耗时 \(String(format: "%.1f", engine.loadTime))s")
             } else if engine.engineStatus == "error" {
-                Circle()
-                    .fill(Color.red)
-                    .frame(width: 7, height: 7)
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: TypeScale.caption))
+                    .foregroundStyle(palette.danger)
                 Text("引擎异常")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(Color.red)
+                    .font(.system(size: TypeScale.caption, weight: .medium))
+                    .foregroundStyle(palette.danger)
                     .help(engine.engineError)
             } else {
                 ProgressView()
                     .controlSize(.mini)
-                Text("加载模型中...")
-                    .font(.system(size: 11.5, weight: .medium))
+                Text("加载模型中…")
+                    .font(.system(size: TypeScale.caption, weight: .medium))
                     .foregroundStyle(palette.subtleText)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5.5)
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.s)
         .background(
             Capsule()
                 .fill(palette.elevatedBg.opacity(0.85))

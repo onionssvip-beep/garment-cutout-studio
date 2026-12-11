@@ -84,7 +84,7 @@ enum StudioFileHelper {
     @MainActor
     static func saveResultFile(source: URL, suggestedName: String) throws -> String? {
         let panel = NSSavePanel()
-        panel.title = "保存无损成片"
+        panel.title = "保存成片"
         panel.nameFieldStringValue = suggestedName.isEmpty ? source.lastPathComponent : suggestedName
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
