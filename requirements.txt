@@ -1,0 +1,14 @@
+torch
+torchvision
+transformers
+timm
+einops
+kornia
+scikit-image
+pillow
+numpy
+scipy
+opencv-python
+gradio>=4.0,<6.0
+requests
+tqdm
