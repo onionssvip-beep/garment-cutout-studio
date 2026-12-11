@@ -117,20 +117,6 @@ struct MainStudioView: View {
             // 为 macOS 交通灯按钮留出优雅空间
             Spacer().frame(width: 68)
 
-            HStack(spacing: Space.s) {
-                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                    .fill(palette.accent)
-                    .frame(width: 22, height: 22)
-                    .overlay(
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white)
-                    )
-                Text("白底精修台")
-                    .font(.system(size: TypeScale.cardTitle, weight: .semibold))
-                    .foregroundStyle(palette.primaryText)
-            }
-
             Spacer()
 
             // 中央模式切换胶囊

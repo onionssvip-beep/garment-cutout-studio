@@ -29,7 +29,7 @@ struct InspectorView: View {
                 }
                 .padding(.bottom, 14)
 
-                section("推理分辨率") {
+                section("推理分辨率", help: resolutionSectionHelp) {
                     VStack(alignment: .leading, spacing: 8) {
                         segmentPicker
                         Text(resolutionHint)
@@ -38,37 +38,86 @@ struct InspectorView: View {
                     }
                 }
 
-                section("边缘与细节") {
+                section("边缘与细节", help: "调整抠图边缘的精细程度。鼠标悬停在各项标题上可查看具体用法。") {
                     VStack(spacing: 16) {
                         slider(
                             title: "边缘微收",
                             value: $settings.edgeShrink,
                             range: 0...3,
                             step: 0.5,
-                            format: { String(format: "%.1f", $0) }
+                            format: { String(format: "%.1f", $0) },
+                            help: """
+                            向内收窄抠图边缘，去掉主体外圈残留的细灰线或白边。
+
+                            · 默认 0.0（不收）
+                            · 外圈有明显灰边时调到 0.5–1.5
+                            · 调过大会吃掉衣服本身的边缘，让衣服显小
+                            """
                         )
                         slider(
                             title: "毛绒蓬松度",
                             value: $settings.furBoost,
                             range: 0.70...1.20,
                             step: 0.05,
-                            format: { String(format: "%.2f", $0) }
+                            format: { String(format: "%.2f", $0) },
+                            help: """
+                            控制毛绒、羽绒、蕾丝等蓬松材质的边缘保留程度。
+
+                            · 1.00 为标准
+                            · 毛绒边缘偏细、发虚时调到 0.85–0.90
+                            · 调低于 0.80 边缘会变硬，毛绒感消失
+                            """
                         )
                         slider(
                             title: "白墙防吞色",
                             value: $settings.contrastBoost,
                             range: 0...4,
                             step: 0.5,
-                            format: { String(format: "%.1f", $0) }
+                            format: { String(format: "%.1f", $0) },
+                            help: """
+                            白色衣服挂在白墙前拍摄时，模型容易把衣服和背景混为一体。
+
+                            · 默认 0.0（关闭）
+                            · 出现衣服缺块、被"吃掉"时调到 1.0–2.0
+                            · 仅在白底白墙场景需要，其他场景保持 0
+                            """
                         )
                     }
                 }
 
-                section("智能后处理") {
+                section("智能后处理", help: "模型推理完成后的自动修正开关。鼠标悬停在各项标题上可查看具体用法。") {
                     VStack(spacing: 10) {
-                        toggle("极速色彩去污", $settings.decontaminate)
-                        toggle("保留墙面货号纸", $settings.keepSkuNote)
-                        toggle("边缘引导滤波", $settings.edgeSharpen)
+                        toggle(
+                            "极速色彩去污",
+                            $settings.decontaminate,
+                            help: """
+                            剥离毛绒缝隙、边缘半透明区透出的原背景灰黄底色。
+
+                            · 建议保持开启
+                            · 关闭后边缘容易残留拍摄现场的杂色
+                            """
+                        )
+                        toggle(
+                            "保留墙面货号纸",
+                            $settings.keepSkuNote,
+                            help: """
+                            背景墙上贴的手写货号纸，默认会被当作背景抠掉。
+
+                            · 开启后会自动识别并保留黄纸、白纸黑字的货号纸
+                            · 纸贴在衣服上时不会被误判为背景
+                            · 墙上没有货号纸时开不开都一样
+                            """
+                        )
+                        toggle(
+                            "边缘引导滤波",
+                            $settings.edgeSharpen,
+                            help: """
+                            用原图灰度信息细化抠图边缘，让轮廓更贴合实物。
+
+                            · 浅色衣服配白墙时建议关闭，容易把背景纹理误认成边缘
+                            · 深色衣服或背景对比明显时开启可获得更锐利的轮廓
+                            """
+                        )
                     }
                 }
 
@@ -97,7 +146,16 @@ struct InspectorView: View {
                             .transition(.opacity)
                         }
 
-                        toggle("覆盖同名成片", $settings.overwriteExisting)
+                        toggle(
+                            "覆盖同名成片",
+                            $settings.overwriteExisting,
+                            help: """
+                            批量导出时，输出文件夹里已存在同名成片该如何处理。
+
+                            · 关闭（默认）：自动加 -1、-2 后缀保存，原有成片不会被改动
+                            · 开启：直接替换同名成片，无法撤销
+                            """
+                        )
                     }
                 }
 
@@ -125,6 +183,7 @@ struct InspectorView: View {
 
     private func section<Content: View>(
         _ title: String,
+        help: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -132,6 +191,7 @@ struct InspectorView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(palette.subtleText)
                 .tracking(0.3)
+                .help(help ?? "")
             content()
         }
         .padding(.vertical, 16)
@@ -140,6 +200,18 @@ struct InspectorView: View {
                 .fill(palette.hairline)
                 .frame(height: 1)
         }
+    }
+
+    /// 分辨率标题悬停说明：解释数字究竟代表什么。
+    private var resolutionSectionHelp: String {
+        """
+        数字是"推理时缩放到的长边像素数"，不是输出尺寸。
+
+        原图会先缩小到该长边再做模型推理，推理完成后再放大回原始分辨率输出。
+        数值越大边缘越精细，但耗时与显存占用也随之增加。
+
+        成片始终是原图完整分辨率，不受此处设置影响。
+        """
     }
 
     // MARK: - 分段控件（分辨率）
@@ -167,15 +239,6 @@ struct InspectorView: View {
                                     radius: 2, y: 1
                                 )
                         )
-                        .overlay(alignment: .top) {
-                            // 推荐项用极细的顶部标记，不用蓝色胶囊
-                            if size == 2048 {
-                                RoundedRectangle(cornerRadius: 1, style: .continuous)
-                                    .fill(isSelected ? palette.accent : palette.subtleText.opacity(0.35))
-                                    .frame(width: 12, height: 2)
-                                    .offset(y: -3)
-                            }
-                        }
                 }
                 .buttonStyle(.plain)
                 .disabled(isDisabled)
@@ -252,13 +315,15 @@ struct InspectorView: View {
         value: Binding<Double>,
         range: ClosedRange<Double>,
         step: Double,
-        format: (Double) -> String
+        format: (Double) -> String,
+        help: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(.system(size: 12))
                     .foregroundStyle(palette.primaryText)
+                    .help(help)
                 Spacer()
                 Text(format(value.wrappedValue))
                     .font(.system(size: 12, weight: .medium, design: .rounded))
@@ -304,13 +369,14 @@ struct InspectorView: View {
         }
     }
 
-    // MARK: - 开关（副标题默认不显示，减少文字噪声）
+    // MARK: - 开关
 
-    private func toggle(_ title: String, _ isOn: Binding<Bool>) -> some View {
+    private func toggle(_ title: String, _ isOn: Binding<Bool>, help: String) -> some View {
         HStack(spacing: 8) {
             Text(title)
                 .font(.system(size: 12))
                 .foregroundStyle(palette.primaryText)
+                .help(help)
             Spacer()
             // 自绘开关：关闭态用中性灰，开启态用文字色而非蓝色，避免到处是蓝
             ZStack(alignment: isOn.wrappedValue ? .trailing : .leading) {
