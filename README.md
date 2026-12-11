@@ -53,6 +53,41 @@ python -c "from transformers import AutoModelForImageSegmentation; \
 - **主力**：双击 `白底精修台.app`
 - **备用**：双击 `legacy/启动抠图工具.command`（浏览器打开 `http://127.0.0.1:7860`）
 
+## 迁移到另一台电脑
+
+不需要安装 Python、不需要 `pip install`——依赖已内置在 `runtime/` 里。
+
+**必须一起拷贝的四样东西**（缺一不可）：
+
+| 项目 | 体积 | 缺失后果 |
+|---|---|---|
+| `白底精修台.app` | 1.6MB | — |
+| `engine_server.py` | 29KB | App 找不到引擎，启动超时 |
+| `runtime/` | 1.6GB | 无 Python，引擎起不来 |
+| `hf_cache/` | 430MB | 模型无法离线加载，卡在启动超时 |
+
+> ⚠️ **不能只拷 `.app`**。App 靠同级目录定位 `engine_server.py`，单独拖走必然打不开。
+
+**目标机要求**
+
+- Apple Silicon（arm64）。`runtime/python` 是 arm64 二进制，**Intel Mac 无法运行**
+  （PyTorch 自 2.3.0 起已不再发布 macOS x86_64 版本，最后一个支持版本是 2.2.2）
+- macOS 14.0 及以上（App 要求；`runtime` 本身最低 11.0）
+
+**首次打开被 Gatekeeper 拦截**（几乎必遇）
+
+通过 U 盘、网盘、AirDrop 传输会带上隔离属性，本 App 是本地 ad-hoc 签名，
+在别的机器上不受信任，双击会提示"来自身份不明的开发者"。两种解法：
+
+- 图形界面：右键点 App →「打开」→ 再次确认
+- 终端（更彻底）：
+
+```bash
+xattr -dr com.apple.quarantine 白底精修台.app
+```
+
+**验证是否成功**：双击 App，界面右上角状态显示"就绪 / MPS"即正常。
+
 ## 核心处理链路
 
 1. EXIF 转正 → 强制 RGB
