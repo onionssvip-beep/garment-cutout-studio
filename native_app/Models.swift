@@ -208,6 +208,12 @@ struct BatchStartResponse: Codable {
     let error: String?
 }
 
+struct BatchRetryResponse: Codable {
+    let ok: Bool
+    let total: Int?
+    let error: String?
+}
+
 struct BatchItem: Codable, Identifiable {
     let name: String
     let status: String
@@ -233,10 +239,12 @@ struct BatchStatus: Codable {
     let output_dir: String
     let summary: String
     let items: [BatchItem]
+    let failed_files: [String]?
 
     static let idle = BatchStatus(
         running: false, stopped: false, done: 0, total: 0,
         success: 0, failed: 0, renamed: 0, current_file: "", elapsed: 0,
-        avg_sec: 0, eta_sec: 0, output_dir: "", summary: "", items: []
+        avg_sec: 0, eta_sec: 0, output_dir: "", summary: "", items: [],
+        failed_files: []
     )
 }

@@ -291,6 +291,33 @@ struct BatchWorkspaceView: View {
                     Text(st.summary)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(st.stopped ? Color.orange : Color.green)
+
+                    // 批次结束且存在失败项时，提供一键重试
+                    if !st.running, let failedFiles = st.failed_files, !failedFiles.isEmpty {
+                        Button {
+                            engine.retryFailed(settings: settings)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                Text("重试失败的 \(failedFiles.count) 张")
+                                    .font(.system(size: 11.5, weight: .medium))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(Color.red.opacity(0.12))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .stroke(Color.red.opacity(0.35), lineWidth: 1)
+                                    )
+                            )
+                            .foregroundStyle(Color.red)
+                        }
+                        .buttonStyle(.plain)
+                        .help("只重跑失败的图片，已成功的不会重复处理")
+                    }
                 } else {
                     Text("选择原图文件夹后点击「开始批量精修导出」")
                         .font(.system(size: 11.5))

@@ -29,6 +29,11 @@ struct StudioAPIClient: Sendable {
         return try JSONDecoder().decode(BatchStartResponse.self, from: data)
     }
 
+    func retryBatch(payload: [String: Any]) async throws -> BatchRetryResponse {
+        let data = try await post(path: "batch/retry", body: payload, timeout: 30)
+        return try JSONDecoder().decode(BatchRetryResponse.self, from: data)
+    }
+
     func stopBatch() async {
         _ = try? await post(path: "batch/stop", body: [:], timeout: 10)
     }

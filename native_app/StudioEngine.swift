@@ -80,8 +80,21 @@ final class StudioEngine: ObservableObject {
     /// 能连上说明有程序在监听（端口被占）；连不上说明空闲。
     /// 使用 Network.framework 而非裸 socket：App 沙箱下 socket() 可能受限导致误判。
     private static func isPortInUse(_ port: Int) -> Bool {
+        final class Box: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = false
+            var isSet: Bool {
+                lock.lock(); defer { lock.unlock() }
+                return value
+            }
+            func set() {
+                lock.lock(); defer { lock.unlock() }
+                value = true
+            }
+        }
+
         let semaphore = DispatchSemaphore(value: 0)
-        var inUse = false
+        let box = Box()
         let queue = DispatchQueue(label: "port.check")
         let connection = NWConnection(
             host: .ipv4(.loopback),
@@ -91,7 +104,7 @@ final class StudioEngine: ObservableObject {
         connection.stateUpdateHandler = { state in
             switch state {
             case .ready:
-                inUse = true
+                box.set()
                 semaphore.signal()
             case .failed, .waiting, .cancelled:
                 semaphore.signal()
@@ -103,7 +116,7 @@ final class StudioEngine: ObservableObject {
         // 最多等 0.4 秒，超时视为空闲
         _ = semaphore.wait(timeout: .now() + 0.4)
         connection.cancel()
-        return inUse
+        return box.isSet
     }
 
     func startEngine() {
@@ -371,6 +384,28 @@ final class StudioEngine: ObservableObject {
         Task {
             await client.stopBatch()
             showToast("已发送停止指令，当前图片完成后将立即停止")
+        }
+    }
+
+    /// 批次结束后，只重跑失败的图片。沿用本轮参数，覆盖开关取当前设置。
+    func retryFailed(settings: MattingSettings) {
+        guard !batchStatus.running else { return }
+        batchError = ""
+        let client = api
+        let payload: [String: Any] = ["overwrite": settings.overwriteExisting]
+
+        Task {
+            do {
+                let resp = try await client.retryBatch(payload: payload)
+                if resp.ok {
+                    showToast("正在重试 \(resp.total ?? 0) 张失败图片")
+                    startBatchPolling()
+                } else {
+                    self.batchError = resp.error ?? "无法重试"
+                }
+            } catch {
+                self.batchError = "无法连接引擎：\(error.localizedDescription)"
+            }
         }
     }
 

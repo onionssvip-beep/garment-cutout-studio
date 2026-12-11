@@ -62,6 +62,9 @@ BATCH_STATE = {
     "output_dir": "",
     "summary": "",
     "items": [],
+    "failed_files": [],
+    "input_dir": "",
+    "last_params": {},
 }
 
 SESSION_TEMP_DIR = Path(tempfile.mkdtemp(prefix="garment_studio_"))
@@ -452,6 +455,8 @@ def _batch_worker(files: list[Path], out_path: Path, params: dict):
             }
             with BATCH_LOCK:
                 BATCH_STATE["failed"] += 1
+                # 失败文件单独记录，不受 items 的 200 条上限影响，供批次结束后一键重试
+                BATCH_STATE["failed_files"].append(str(f))
 
         elapsed = time.time() - t_all
         done = idx + 1
@@ -633,8 +638,11 @@ class EngineHandler(BaseHTTPRequestHandler):
                     "avg_sec": 0.0,
                     "eta_sec": 0.0,
                     "output_dir": str(out_path),
+                    "input_dir": str(in_path),
                     "summary": "",
                     "items": [],
+                    "failed_files": [],
+                    "last_params": dict(body),
                 })
 
             threading.Thread(target=_batch_worker, args=(files, out_path, body), daemon=True).start()
@@ -644,6 +652,58 @@ class EngineHandler(BaseHTTPRequestHandler):
                 "conflicts": conflicts,
                 "overwrite": bool(body.get("overwrite", False)),
             })
+            return
+
+        if self.path == "/batch/retry":
+            with BATCH_LOCK:
+                if BATCH_STATE["running"]:
+                    self._send_json(409, {"ok": False, "error": "当前已有批量任务正在运行"})
+                    return
+                failed_raw = list(BATCH_STATE["failed_files"])
+                out_dir_raw = BATCH_STATE["output_dir"]
+                last_params = dict(BATCH_STATE["last_params"])
+
+            if not failed_raw:
+                self._send_json(400, {"ok": False, "error": "没有需要重试的失败文件"})
+                return
+            if not out_dir_raw:
+                self._send_json(400, {"ok": False, "error": "找不到输出目录，请重新开始批量任务"})
+                return
+
+            # 只保留仍然存在的原图（用户可能中途删过文件）
+            files = [Path(p) for p in failed_raw if Path(p).is_file()]
+            if not files:
+                self._send_json(400, {"ok": False, "error": "失败的原图已不存在，无法重试"})
+                return
+
+            # 重试沿用本轮全部参数，仅覆盖开关取本次请求的值
+            retry_params = dict(last_params)
+            retry_params["overwrite"] = bool(body.get("overwrite", False))
+
+            out_path = Path(out_dir_raw)
+            out_path.mkdir(parents=True, exist_ok=True)
+            STOP_BATCH_EVENT.clear()
+
+            with BATCH_LOCK:
+                BATCH_STATE.update({
+                    "running": True,
+                    "stopped": False,
+                    "done": 0,
+                    "total": len(files),
+                    "success": 0,
+                    "failed": 0,
+                    "renamed": 0,
+                    "current_file": files[0].name,
+                    "elapsed": 0.0,
+                    "avg_sec": 0.0,
+                    "eta_sec": 0.0,
+                    "summary": "",
+                    "items": [],
+                    "failed_files": [],
+                })
+
+            threading.Thread(target=_batch_worker, args=(files, out_path, retry_params), daemon=True).start()
+            self._send_json(200, {"ok": True, "total": len(files)})
             return
 
         if self.path == "/batch/stop":
