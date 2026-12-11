@@ -66,62 +66,70 @@ struct SingleWorkspaceView: View {
     }
 
     private var emptyDropZone: some View {
-        VStack(spacing: Space.m) {
-            ZStack {
-                Circle()
-                    .fill(palette.elevatedBg)
-                    .frame(width: 68, height: 68)
-                Image(systemName: "photo.badge.plus")
-                    .font(.system(size: 28, weight: .light))
-                    .foregroundStyle(isDropTargeted ? palette.accent : palette.primaryText)
-            }
-
-            VStack(spacing: Space.m) {
-                Text("拖入服装原图，开始精修")
-                    .font(.system(size: TypeScale.hero, weight: .semibold))
-                    .foregroundStyle(palette.primaryText)
-                VStack(spacing: Space.xs) {
-                    Text("支持 JPG、PNG、TIFF、WEBP")
-                        .font(.system(size: TypeScale.body, weight: .regular))
-                        .foregroundStyle(palette.subtleText)
-                    Text("全程本地处理，图片不上传")
-                        .font(.system(size: TypeScale.body, weight: .regular))
-                        .foregroundStyle(palette.subtleText)
-                }
-            }
-
-            Button {
-                engine.pickSingleFile()
-            } label: {
-                Text("选择原图")
-                    .font(.system(size: TypeScale.body, weight: .medium))
-                    .frame(height: ControlSize.primary)
-                    .padding(.horizontal, Space.xl)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                            .fill(palette.accent)
+        // 整个画布就是投放区：拖入时整区高亮，不画虚线框
+        ZStack {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(palette.accentSoft)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(palette.accent, lineWidth: 2)
                     )
-                    .foregroundStyle(Color.white)
+                    .padding(20)
+                    .transition(.opacity)
             }
-            .buttonStyle(.plain)
-            .padding(.top, Space.m)
+
+            VStack(spacing: 0) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(palette.sidebarBg)
+                        .frame(width: 72, height: 72)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(palette.border, lineWidth: 1)
+                        )
+                    Image(systemName: isDropTargeted ? "arrow.down" : "photo")
+                        .font(.system(size: 28, weight: .light))
+                        .foregroundStyle(isDropTargeted ? palette.accent : palette.primaryText.opacity(0.8))
+                }
+
+                Text(isDropTargeted ? "松开即可导入" : "拖入服装原图")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(palette.primaryText)
+                    .padding(.top, 18)
+
+                Text("或点击此处选择文件")
+                    .font(.system(size: 13))
+                    .foregroundStyle(palette.subtleText)
+                    .padding(.top, 6)
+
+                HStack(spacing: 6) {
+                    ForEach(["JPG", "PNG", "TIFF", "WEBP"], id: \.self) { fmt in
+                        Text(fmt)
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(palette.subtleText)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(palette.sidebarBg)
+                            )
+                    }
+                }
+                .padding(.top, 22)
+
+                Text("全程本地处理 · 图片不上传")
+                    .font(.system(size: 11))
+                    .foregroundStyle(palette.subtleText.opacity(0.8))
+                    .padding(.top, 14)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
-                .fill(isDropTargeted ? palette.accentSoft.opacity(0.4) : Color.clear)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
-                        .strokeBorder(
-                            isDropTargeted ? palette.accent : palette.border,
-                            style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1, dash: isDropTargeted ? [] : [7, 6])
-                        )
-                )
-        )
         .contentShape(Rectangle())
         .onTapGesture {
             engine.pickSingleFile()
         }
+        .animation(.easeInOut(duration: 0.16), value: isDropTargeted)
     }
 
     private var canvasTopBar: some View {
@@ -361,26 +369,27 @@ struct SingleWorkspaceView: View {
     }
 
     private var bottomActionBar: some View {
-        HStack(spacing: Space.m) {
-            // 次按钮：更换原图
+        HStack(spacing: 12) {
+            // 次要操作：无背景纯文字，不与主按钮争视觉重量
             Button {
                 engine.pickSingleFile()
             } label: {
-                Label("更换原图", systemImage: "photo")
-                    .font(.system(size: TypeScale.body, weight: .medium))
-                    .frame(height: ControlSize.secondary)
-                    .padding(.horizontal, Space.m)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                            .fill(palette.elevatedBg)
-                    )
-                    .foregroundStyle(palette.primaryText)
+                HStack(spacing: 5) {
+                    Image(systemName: "photo")
+                        .font(.system(size: 12))
+                    Text("更换原图")
+                        .font(.system(size: 13))
+                }
+                .foregroundStyle(palette.subtleText)
+                .frame(height: 32)
+                .padding(.horizontal, 10)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            // 结果指标：辅助信息，不得挤压主按钮
+            // 结果指标：辅助信息，用极轻的字
             if engine.singleElapsed > 0 {
-                HStack(spacing: Space.m) {
+                HStack(spacing: 14) {
                     metricChip(icon: "clock", text: String(format: "%.2fs", engine.singleElapsed))
                     if engine.singleFileSize > 0 {
                         metricChip(icon: "internaldrive", text: formatBytes(engine.singleFileSize))
@@ -388,29 +397,27 @@ struct SingleWorkspaceView: View {
                     if engine.singleCornerRGB.count >= 3 {
                         let txt = engine.singleIsPNG && engine.singleCornerRGB.count >= 4
                             ? "Alpha \(engine.singleCornerRGB[3])"
-                            : "白底 \(engine.singleCornerRGB[0]),\(engine.singleCornerRGB[1]),\(engine.singleCornerRGB[2])"
+                            : "白底 \(engine.singleCornerRGB[0])·\(engine.singleCornerRGB[1])·\(engine.singleCornerRGB[2])"
                         metricChip(icon: "checkmark.seal.fill", text: txt, state: .success)
                     }
                 }
+                .padding(.leading, 6)
             }
 
             Spacer()
 
-            // 已出结果：保存成片升为主按钮，重新精修退为次按钮
             if engine.singleOutputFileURL != nil {
-                secondaryButton(title: "重新精修", icon: "wand.and.stars") {
+                // 已出结果：保存成片是唯一实心主按钮
+                ghostButton(title: "重新精修", icon: "arrow.clockwise") {
                     engine.processSingle(settings: settings)
                 }
-                if engine.singleError.isEmpty {
-                    primaryButton(title: "保存成片", icon: "arrow.down.circle.fill") {
-                        engine.exportSingleResult()
-                    }
+                solidButton(title: "保存成片", icon: "arrow.down") {
+                    engine.exportSingleResult()
                 }
             } else {
-                // 已导入未处理：开始精修为唯一主按钮
-                primaryButton(
+                solidButton(
                     title: engine.isProcessingSingle ? "正在精修…" : "开始精修",
-                    icon: "wand.and.stars",
+                    icon: "sparkles",
                     enabled: engine.engineStatus == "ready" && !engine.isProcessingSingle
                 ) {
                     engine.processSingle(settings: settings)
@@ -418,59 +425,61 @@ struct SingleWorkspaceView: View {
                 .disabled(engine.engineStatus != "ready" || engine.isProcessingSingle)
             }
         }
-        .padding(.horizontal, Space.l)
-        .padding(.vertical, Space.m)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(palette.cardBg)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(palette.border, lineWidth: 1)
-                )
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.30 : 0.08), radius: 8, y: 2)
         )
     }
 
-    /// 实心主色按钮：每个阶段最多一个。
-    private func primaryButton(
+    /// 实心主按钮：每个阶段最多一个。
+    private func solidButton(
         title: String,
         icon: String,
         enabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.system(size: TypeScale.body, weight: .semibold))
-                .frame(height: ControlSize.primary)
-                .padding(.horizontal, Space.l)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                        .fill(enabled ? palette.accent : palette.accent.opacity(0.4))
-                )
-                .foregroundStyle(Color.white)
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            .foregroundStyle(.white)
+            .frame(height: 36)
+            .padding(.horizontal, 18)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(enabled ? palette.accent : palette.accent.opacity(0.35))
+            )
         }
         .buttonStyle(.plain)
     }
 
-    /// 描边次按钮。
-    private func secondaryButton(
+    /// 幽灵次按钮：无背景，悬停时轻微着色。
+    private func ghostButton(
         title: String,
         icon: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.system(size: TypeScale.body, weight: .medium))
-                .frame(height: ControlSize.secondary)
-                .padding(.horizontal, Space.m)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                        .fill(palette.elevatedBg)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                                .stroke(palette.border, lineWidth: 1)
-                        )
-                )
-                .foregroundStyle(palette.primaryText)
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 12))
+                Text(title)
+                    .font(.system(size: 13))
+            }
+            .foregroundStyle(palette.primaryText)
+            .frame(height: 32)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(palette.elevatedBg)
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

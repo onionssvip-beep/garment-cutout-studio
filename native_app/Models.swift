@@ -100,6 +100,9 @@ enum Motion {
     static let normal: Double = 0.18
 }
 
+/// 配色体系：靠明度差建立纵深，而非靠描边。
+/// 层级（由深到浅）：canvas 画布 < window 窗口 < sidebar 面板 < control 控件
+/// 蓝色是稀缺强调色，只用于主操作与当前选中项。
 struct ThemePalette {
     let windowBg: Color
     let canvasBg: Color
@@ -107,6 +110,7 @@ struct ThemePalette {
     let cardBg: Color
     let elevatedBg: Color
     let border: Color
+    let hairline: Color
     let subtleText: Color
     let primaryText: Color
     let accent: Color
@@ -115,59 +119,69 @@ struct ThemePalette {
     let success: Color
     let danger: Color
     let warning: Color
+    let trackBg: Color
     let isDark: Bool
 
+    // 浅色：画布最暗（图片区退后），控件最亮
     static let light = ThemePalette(
-        windowBg: Color(hex: 0xF5F6F8),
-        canvasBg: Color(hex: 0xECEFF1),
-        sidebarBg: Color(hex: 0xF5F6F8),
+        windowBg: Color(hex: 0xFAFAFB),
+        canvasBg: Color(hex: 0xE3E6EA),
+        sidebarBg: Color(hex: 0xF4F5F7),
         cardBg: Color(hex: 0xFFFFFF),
-        elevatedBg: Color(hex: 0xF0F2F5),
-        border: Color(hex: 0xE2E5E9),
-        subtleText: Color(hex: 0x5F6672),
-        primaryText: Color(hex: 0x1D2129),
-        accent: Color(hex: 0x217AF5),
-        accentHover: Color(hex: 0x1A68D1),
-        accentSoft: Color(hex: 0xEAF2FF),
-        success: Color(hex: 0x16794A),
-        danger: Color(hex: 0xB42318),
-        warning: Color(hex: 0x92590A),
+        elevatedBg: Color(hex: 0xFFFFFF),
+        border: Color(hex: 0xDDE1E6),
+        hairline: Color(hex: 0x000000, opacity: 0.06),
+        subtleText: Color(hex: 0x6B7280),
+        primaryText: Color(hex: 0x111827),
+        accent: Color(hex: 0x2563EB),
+        accentHover: Color(hex: 0x1D4ED8),
+        accentSoft: Color(hex: 0xEFF6FF),
+        success: Color(hex: 0x15803D),
+        danger: Color(hex: 0xB91C1C),
+        warning: Color(hex: 0xB45309),
+        trackBg: Color(hex: 0xD5D9DF),
         isDark: false
     )
 
+    // 中性灰：专业修图环境，图片四周压暗
     static let neutralGray = ThemePalette(
-        windowBg: Color(hex: 0x2A2B2F),
-        canvasBg: Color(hex: 0x1E1F22),
-        sidebarBg: Color(hex: 0x2A2B2F),
-        cardBg: Color(hex: 0x34363B),
-        elevatedBg: Color(hex: 0x3E4046),
-        border: Color(hex: 0x44464D),
-        subtleText: Color(hex: 0xB4B8C2),
-        primaryText: Color(hex: 0xF2F3F5),
-        accent: Color(hex: 0x4799FF),
-        accentHover: Color(hex: 0x68AAFF),
-        accentSoft: Color(hex: 0x17365E),
-        success: Color(hex: 0x63C994),
-        danger: Color(hex: 0xFF8A80),
-        warning: Color(hex: 0xF2B84B),
+        windowBg: Color(hex: 0x26272B),
+        canvasBg: Color(hex: 0x151618),
+        sidebarBg: Color(hex: 0x2B2C31),
+        cardBg: Color(hex: 0x33353A),
+        elevatedBg: Color(hex: 0x3B3D43),
+        border: Color(hex: 0x43454C),
+        hairline: Color(hex: 0xFFFFFF, opacity: 0.07),
+        subtleText: Color(hex: 0x9CA3AF),
+        primaryText: Color(hex: 0xF3F4F6),
+        accent: Color(hex: 0x3B82F6),
+        accentHover: Color(hex: 0x60A5FA),
+        accentSoft: Color(hex: 0x1E3A5F),
+        success: Color(hex: 0x4ADE80),
+        danger: Color(hex: 0xF87171),
+        warning: Color(hex: 0xFBBF24),
+        trackBg: Color(hex: 0x1C1D20),
         isDark: true
     )
 
+    // 深色：最高对比，纯白边缘检视
     static let dark = ThemePalette(
-        windowBg: Color(hex: 0x16171B),
-        canvasBg: Color(hex: 0x0E0F11),
-        sidebarBg: Color(hex: 0x16171B),
-        cardBg: Color(hex: 0x222328),
-        elevatedBg: Color(hex: 0x2C2E33),
-        border: Color(hex: 0x383A40),
-        subtleText: Color(hex: 0xB4B8C2),
-        primaryText: Color(hex: 0xF2F3F5),
-        accent: Color(hex: 0x4799FF),
-        accentHover: Color(hex: 0x68AAFF),
-        accentSoft: Color(hex: 0x17365E),
-        success: Color(hex: 0x63C994),
-        danger: Color(hex: 0xFF8A80),
-        warning: Color(hex: 0xF2B84B),
+        windowBg: Color(hex: 0x121316),
+        canvasBg: Color(hex: 0x08090A),
+        sidebarBg: Color(hex: 0x18191D),
+        cardBg: Color(hex: 0x202126),
+        elevatedBg: Color(hex: 0x2A2C32),
+        border: Color(hex: 0x2E3036),
+        hairline: Color(hex: 0xFFFFFF, opacity: 0.06),
+        subtleText: Color(hex: 0x9CA3AF),
+        primaryText: Color(hex: 0xF9FAFB),
+        accent: Color(hex: 0x3B82F6),
+        accentHover: Color(hex: 0x60A5FA),
+        accentSoft: Color(hex: 0x172554),
+        success: Color(hex: 0x4ADE80),
+        danger: Color(hex: 0xF87171),
+        warning: Color(hex: 0xFBBF24),
+        trackBg: Color(hex: 0x0D0E10),
         isDark: true
     )
 }

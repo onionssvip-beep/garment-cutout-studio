@@ -239,9 +239,10 @@ struct BatchWorkspaceView: View {
         .background(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(isTargeted.wrappedValue ? palette.accentSoft : palette.cardBg)
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.28 : 0.06), radius: 8, y: 2)
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(isTargeted.wrappedValue ? palette.accent : palette.border, lineWidth: isTargeted.wrappedValue ? 2 : 1)
+                        .stroke(isTargeted.wrappedValue ? palette.accent : Color.clear, lineWidth: 2)
                 )
         )
         .onDrop(of: [.fileURL], isTargeted: isTargeted) { providers in
@@ -356,10 +357,7 @@ struct BatchWorkspaceView: View {
         .background(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(palette.cardBg)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(palette.border, lineWidth: 1)
-                )
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.28 : 0.06), radius: 8, y: 2)
         )
     }
 
@@ -469,10 +467,7 @@ struct BatchWorkspaceView: View {
         .background(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(palette.cardBg)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(palette.border, lineWidth: 1)
-                )
+                .shadow(color: Color.black.opacity(palette.isDark ? 0.28 : 0.06), radius: 8, y: 2)
         )
     }
 

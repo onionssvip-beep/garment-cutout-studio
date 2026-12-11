@@ -10,328 +10,328 @@ struct InspectorView: View {
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                // 面板标题
-                Text("精修设置")
-                    .font(.system(size: TypeScale.panelTitle, weight: .semibold))
-                    .foregroundStyle(palette.primaryText)
-                    .padding(.bottom, Space.s)
+                // 面板标题：极轻，不与内容争抢
+                HStack {
+                    Text("精修设置")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(palette.primaryText)
+                    Spacer()
+                    if isDisabled {
+                        HStack(spacing: 4) {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 9, weight: .semibold))
+                            Text("已锁定")
+                                .font(.system(size: 10, weight: .medium))
+                        }
+                        .foregroundStyle(palette.subtleText)
+                        .transition(.opacity)
+                    }
+                }
+                .padding(.bottom, 14)
 
-                groupBlock(title: "推理分辨率", subtitle: settings.resolutionHint) {
-                    resolutionGrid
+                section("推理分辨率") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        segmentPicker
+                        Text(resolutionHint)
+                            .font(.system(size: 11))
+                            .foregroundStyle(palette.subtleText)
+                    }
                 }
 
-                groupDivider
-
-                groupBlock(title: "边缘与细节", subtitle: nil) {
-                    VStack(spacing: Space.l) {
-                        sliderRow(
-                            title: "边缘微收去灰边",
-                            valueText: String(format: "%.1f px", settings.edgeShrink),
-                            hint: "外圈有细灰线时调 0.5–1.5",
+                section("边缘与细节") {
+                    VStack(spacing: 16) {
+                        slider(
+                            title: "边缘微收",
                             value: $settings.edgeShrink,
-                            range: 0.0...3.0,
-                            step: 0.5
+                            range: 0...3,
+                            step: 0.5,
+                            format: { String(format: "%.1f", $0) }
                         )
-                        sliderRow(
-                            title: "毛绒边缘蓬松度",
-                            valueText: String(format: "%.2f", settings.furBoost),
-                            hint: "默认 1.00，毛绒偏细调 0.85–0.90",
+                        slider(
+                            title: "毛绒蓬松度",
                             value: $settings.furBoost,
                             range: 0.70...1.20,
-                            step: 0.05
+                            step: 0.05,
+                            format: { String(format: "%.2f", $0) }
                         )
-                        sliderRow(
-                            title: "白衣白墙防吞色",
-                            valueText: String(format: "%.1f", settings.contrastBoost),
-                            hint: "默认 0.0，白衣融进白墙时调 1.0–2.0",
+                        slider(
+                            title: "白墙防吞色",
                             value: $settings.contrastBoost,
-                            range: 0.0...4.0,
-                            step: 0.5
+                            range: 0...4,
+                            step: 0.5,
+                            format: { String(format: "%.1f", $0) }
                         )
                     }
                 }
 
-                groupDivider
-
-                groupBlock(title: "智能后处理", subtitle: nil) {
-                    VStack(spacing: Space.m) {
-                        toggleRow(
-                            title: "极速色彩去污",
-                            subtitle: "剥离毛绒缝隙透出的灰黄底色",
-                            isOn: $settings.decontaminate
-                        )
-                        toggleRow(
-                            title: "保留墙面货号纸",
-                            subtitle: "兼容黄纸/白纸黑字，不伤衣服边缘",
-                            isOn: $settings.keepSkuNote
-                        )
-                        toggleRow(
-                            title: "灰度边缘引导滤波",
-                            subtitle: "浅色衣配白墙建议保持关闭",
-                            isOn: $settings.edgeSharpen
-                        )
+                section("智能后处理") {
+                    VStack(spacing: 10) {
+                        toggle("极速色彩去污", $settings.decontaminate)
+                        toggle("保留墙面货号纸", $settings.keepSkuNote)
+                        toggle("边缘引导滤波", $settings.edgeSharpen)
                     }
                 }
 
-                groupDivider
+                section("导出") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        formatSegment
+                        Text(settings.outputFormat.detailLabel)
+                            .font(.system(size: 11))
+                            .foregroundStyle(palette.subtleText)
 
-                groupBlock(title: "导出格式", subtitle: settings.outputFormat.detailLabel) {
-                    VStack(spacing: Space.m) {
-                        formatPicker
-                        // 仅在开启覆盖时提示风险，默认不显示红色
                         if settings.overwriteExisting {
-                            overwriteWarning
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 10))
+                                Text("同名成片将被直接替换，无法撤销")
+                                    .font(.system(size: 11))
+                            }
+                            .foregroundStyle(palette.warning)
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(palette.warning.opacity(0.12))
+                            )
+                            .transition(.opacity)
                         }
-                        toggleRow(
-                            title: "覆盖同名成片",
-                            subtitle: settings.overwriteExisting
-                                ? "已开启：同名文件将被直接替换"
-                                : "默认关闭：同名文件自动加 -1、-2 后缀",
-                            isOn: $settings.overwriteExisting
-                        )
+
+                        toggle("覆盖同名成片", $settings.overwriteExisting)
                     }
                 }
 
-                // 低强调恢复按钮，不与主操作竞争
                 Button {
-                    withAnimation(.easeInOut(duration: Motion.fast)) {
+                    withAnimation(.easeInOut(duration: 0.16)) {
                         settings.reset()
                     }
                 } label: {
-                    HStack(spacing: Space.xs) {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: TypeScale.caption, weight: .regular))
-                        Text("恢复推荐默认参数")
-                            .font(.system(size: TypeScale.caption, weight: .regular))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: ControlSize.secondary)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                            .fill(palette.elevatedBg)
-                    )
-                    .foregroundStyle(palette.subtleText)
+                    Text("恢复默认")
+                        .font(.system(size: 11))
+                        .foregroundStyle(palette.subtleText)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 28)
                 }
                 .buttonStyle(.plain)
-                .padding(.top, Space.xl)
+                .padding(.top, 18)
             }
-            .padding(Space.l)
+            .padding(16)
         }
         .background(palette.sidebarBg)
-        .overlay(alignment: .top) {
-            // 处理中提示：只锁定控件，标题与说明保持原始对比度
-            if isDisabled {
-                HStack(spacing: Space.s) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: TypeScale.caption, weight: .medium))
-                    Text("处理中，参数已锁定")
-                        .font(.system(size: TypeScale.caption, weight: .medium))
-                }
-                .padding(.horizontal, Space.m)
-                .padding(.vertical, Space.s)
-                .background(
-                    Capsule()
-                        .fill(palette.accentSoft)
-                        .overlay(Capsule().stroke(palette.accent.opacity(0.35), lineWidth: 1))
-                )
-                .foregroundStyle(palette.accent)
-                .padding(.top, Space.s)
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: Motion.normal), value: isDisabled)
+        .animation(.easeInOut(duration: 0.18), value: isDisabled)
     }
 
-    // MARK: - 分组容器
+    // MARK: - 分组
 
-    private func groupBlock<Content: View>(
-        title: String,
-        subtitle: String?,
+    private func section<Content: View>(
+        _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                Text(title)
-                    .font(.system(size: TypeScale.cardTitle, weight: .semibold))
-                    .foregroundStyle(palette.primaryText)
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.system(size: TypeScale.caption, weight: .regular))
-                        .foregroundStyle(palette.subtleText)
-                }
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(palette.subtleText)
+                .tracking(0.3)
             content()
         }
-        .padding(.vertical, Space.l)
+        .padding(.vertical, 16)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(palette.hairline)
+                .frame(height: 1)
+        }
     }
 
-    private var groupDivider: some View {
-        Rectangle()
-            .fill(palette.border)
-            .frame(height: 1)
-    }
+    // MARK: - 分段控件（分辨率）
 
-    // MARK: - 分辨率 2×2
-
-    private var resolutionGrid: some View {
-        LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)],
-            spacing: Space.s
-        ) {
+    private var segmentPicker: some View {
+        HStack(spacing: 0) {
             ForEach(resOptions, id: \.self) { size in
                 let isSelected = settings.maxSide == size
                 Button {
-                    settings.maxSide = size
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        settings.maxSide = size
+                    }
                 } label: {
-                    VStack(spacing: 2) {
-                        HStack(spacing: Space.xs) {
-                            Text("\(size)")
-                                .font(.system(size: TypeScale.body, weight: isSelected ? .semibold : .regular, design: .rounded))
-                                .monospacedDigit()
+                    Text("\(size)")
+                        .font(.system(size: 12, weight: isSelected ? .semibold : .regular, design: .rounded))
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .foregroundStyle(isSelected ? palette.primaryText : palette.subtleText)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(isSelected ? palette.elevatedBg : Color.clear)
+                                .shadow(
+                                    color: isSelected ? Color.black.opacity(palette.isDark ? 0.35 : 0.10) : .clear,
+                                    radius: 2, y: 1
+                                )
+                        )
+                        .overlay(alignment: .top) {
+                            // 推荐项用极细的顶部标记，不用蓝色胶囊
                             if size == 2048 {
-                                Text("推荐")
-                                    .font(.system(size: TypeScale.badge, weight: .medium))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(
-                                        Capsule().fill(isSelected ? Color.white.opacity(0.22) : palette.accentSoft)
-                                    )
-                                    .foregroundStyle(isSelected ? Color.white : palette.accent)
+                                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                                    .fill(isSelected ? palette.accent : palette.subtleText.opacity(0.35))
+                                    .frame(width: 12, height: 2)
+                                    .offset(y: -3)
                             }
                         }
-                        Text(resolutionLabel(size))
-                            .font(.system(size: TypeScale.caption, weight: .regular))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: ControlSize.primary + 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                            .fill(isSelected ? palette.accent : palette.elevatedBg)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                                    .stroke(isSelected ? palette.accent : palette.border, lineWidth: 1)
-                            )
-                    )
-                    .foregroundStyle(isSelected ? Color.white : palette.primaryText)
                 }
                 .buttonStyle(.plain)
                 .disabled(isDisabled)
+                .help(resolutionTooltip(size))
             }
         }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(palette.trackBg)
+        )
     }
 
-    private func resolutionLabel(_ size: Int) -> String {
-        switch size {
-        case 1536: return "快速"
-        case 2048: return "均衡"
-        case 2304: return "精细"
-        case 2560: return "极致"
+    private var resolutionHint: String {
+        switch settings.maxSide {
+        case 1536: return "快速 · 适合大批量"
+        case 2048: return "推荐 · 精度与速度均衡"
+        case 2304: return "精细 · 适合毛绒与蕾丝"
+        case 2560: return "极致 · 最高边缘细节，耗时最长"
         default: return ""
         }
     }
 
-    // MARK: - 导出格式
+    private func resolutionTooltip(_ size: Int) -> String {
+        switch size {
+        case 1536: return "长边 1536 · 快速"
+        case 2048: return "长边 2048 · 推荐"
+        case 2304: return "长边 2304 · 精细"
+        case 2560: return "长边 2560 · 极致"
+        default: return ""
+        }
+    }
 
-    private var formatPicker: some View {
-        HStack(spacing: Space.s) {
+    // MARK: - 格式分段
+
+    private var formatSegment: some View {
+        HStack(spacing: 0) {
             ForEach(OutputFormat.allCases) { fmt in
                 let isSelected = settings.outputFormat == fmt
                 Button {
-                    settings.outputFormat = fmt
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        settings.outputFormat = fmt
+                    }
                 } label: {
                     Text(fmt.shortLabel)
-                        .font(.system(size: TypeScale.body, weight: isSelected ? .semibold : .regular))
+                        .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                         .frame(maxWidth: .infinity)
-                        .frame(height: ControlSize.secondary)
+                        .frame(height: 30)
+                        .foregroundStyle(isSelected ? palette.primaryText : palette.subtleText)
                         .background(
-                            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                                .fill(isSelected ? palette.accent : palette.elevatedBg)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                                        .stroke(isSelected ? palette.accent : palette.border, lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(isSelected ? palette.elevatedBg : Color.clear)
+                                .shadow(
+                                    color: isSelected ? Color.black.opacity(palette.isDark ? 0.35 : 0.10) : .clear,
+                                    radius: 2, y: 1
                                 )
                         )
-                        .foregroundStyle(isSelected ? Color.white : palette.primaryText)
                 }
                 .buttonStyle(.plain)
                 .disabled(isDisabled)
             }
         }
-    }
-
-    private var overwriteWarning: some View {
-        HStack(alignment: .top, spacing: Space.s) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: TypeScale.caption, weight: .medium))
-                .foregroundStyle(palette.warning)
-            Text("覆盖会直接替换输出文件夹中已有的同名成片，且无法撤销。")
-                .font(.system(size: TypeScale.caption, weight: .regular))
-                .foregroundStyle(palette.warning)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(2)
         .background(
-            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                .fill(palette.warning.opacity(0.10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                        .stroke(palette.warning.opacity(0.30), lineWidth: 1)
-                )
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(palette.trackBg)
         )
     }
 
-    // MARK: - 行组件
+    // MARK: - 滑杆
 
-    private func sliderRow(
+    private func slider(
         title: String,
-        valueText: String,
-        hint: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
-        step: Double
+        step: Double,
+        format: (Double) -> String
     ) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.system(size: TypeScale.body, weight: .regular))
+                    .font(.system(size: 12))
                     .foregroundStyle(palette.primaryText)
                 Spacer()
-                // 数值用主文字色，主色只留给滑杆与选中项
-                Text(valueText)
-                    .font(.system(size: TypeScale.body, weight: .medium, design: .rounded))
+                Text(format(value.wrappedValue))
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(palette.primaryText)
             }
-            Slider(value: value, in: range, step: step)
-                .controlSize(.small)
-                .tint(palette.accent)
-                .disabled(isDisabled)
-            Text(hint)
-                .font(.system(size: TypeScale.caption, weight: .regular))
-                .foregroundStyle(palette.subtleText)
-                .fixedSize(horizontal: false, vertical: true)
+            // 自绘加粗滑杆：轨道有填充、把手有描边
+            GeometryReader { geo in
+                let progress = (value.wrappedValue - range.lowerBound) / (range.upperBound - range.lowerBound)
+                let knobSize: CGFloat = 14
+                let usable = max(1, geo.size.width - knobSize)
+                let knobX = usable * progress
+
+                ZStack(alignment: .leading) {
+                    // 轨道底色：用 border 而非 trackBg，保证深色主题下依然可辨
+                    Capsule()
+                        .fill(palette.border)
+                        .frame(height: 5)
+                    Capsule()
+                        .fill(palette.primaryText.opacity(0.7))
+                        .frame(width: knobX + knobSize / 2, height: 5)
+                    Circle()
+                        .fill(palette.cardBg)
+                        .frame(width: knobSize, height: knobSize)
+                        .overlay(Circle().stroke(palette.primaryText.opacity(0.25), lineWidth: 1))
+                        .shadow(color: Color.black.opacity(palette.isDark ? 0.45 : 0.18), radius: 2, y: 1)
+                        .offset(x: knobX)
+                }
+                .frame(height: knobSize)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { g in
+                            guard !isDisabled else { return }
+                            let ratio = min(max((g.location.x - knobSize / 2) / usable, 0), 1)
+                            let raw = range.lowerBound + ratio * (range.upperBound - range.lowerBound)
+                            let snapped = (raw / step).rounded() * step
+                            value.wrappedValue = min(max(snapped, range.lowerBound), range.upperBound)
+                        }
+                )
+            }
+            .frame(height: 14)
         }
     }
 
-    private func toggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
-        HStack(alignment: .center, spacing: Space.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: TypeScale.body, weight: .regular))
-                    .foregroundStyle(palette.primaryText)
-                Text(subtitle)
-                    .font(.system(size: TypeScale.caption, weight: .regular))
-                    .foregroundStyle(palette.subtleText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    // MARK: - 开关（副标题默认不显示，减少文字噪声）
+
+    private func toggle(_ title: String, _ isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(palette.primaryText)
             Spacer()
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .tint(palette.accent)
-                .disabled(isDisabled)
+            // 自绘开关：关闭态用中性灰，开启态用文字色而非蓝色，避免到处是蓝
+            ZStack(alignment: isOn.wrappedValue ? .trailing : .leading) {
+                Capsule()
+                    .fill(isOn.wrappedValue ? palette.primaryText.opacity(0.85) : palette.trackBg)
+                    .frame(width: 28, height: 16)
+                Circle()
+                    .fill(palette.cardBg)
+                    .frame(width: 12, height: 12)
+                    .shadow(color: Color.black.opacity(0.25), radius: 1, y: 0.5)
+                    .padding(.horizontal, 2)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard !isDisabled else { return }
+                withAnimation(.easeInOut(duration: 0.16)) {
+                    isOn.wrappedValue.toggle()
+                }
+            }
+            .opacity(isDisabled ? 0.45 : 1)
         }
+        .frame(height: 22)
     }
 }
