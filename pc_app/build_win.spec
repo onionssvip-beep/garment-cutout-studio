@@ -13,6 +13,8 @@ import os
 import sys
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_dynamic_libs
+
 # SPECPATH 由 PyInstaller 注入，指向本文件所在目录（pc_app）
 PC_APP = Path(SPECPATH).resolve()
 REPO = PC_APP.parent
@@ -63,14 +65,24 @@ hiddenimports = [
     "engine_server",
     "timm", "timm.layers", "einops", "kornia",
     "skimage", "scipy", "scipy.ndimage",
-    "transformers", "transformers.models",
+    # transformers 的 Auto* 类是惰性属性，PyInstaller 静态分析看不到，
+    # 必须点名具体模块，否则打包后 from transformers import AutoModel... 直接 ImportError
+    "transformers",
+    "transformers.models.auto",
+    "transformers.models.auto.modeling_auto",
+    "transformers.models.auto.configuration_auto",
+    "transformers.models.auto.image_processing_auto",
+    "transformers.models.auto.processing_auto",
+    "transformers.utils.import_utils",
     "PIL.Image", "PIL.ImageOps",
 ]
 
 # 明确排除掉与抠图无关的重型包，否则体积会翻倍
 excludes = [
-    "matplotlib", "IPython", "notebook", "jupyter", "pandas",
-    "tkinter", "test", "unittest", "pydoc_data",
+    # 注意：不能排除 unittest —— torch.utils._config_module 在导入期就 import 它，
+    # 排除后打包产物会直接 ModuleNotFoundError 启动失败（实测踩过）。
+    "matplotlib", "IPython", "notebook", "jupyter",
+    "tkinter", "pydoc_data",
     "torch.utils.tensorboard", "tensorboard",
     # transformers 会间接牵入 gradio 全家桶（fastapi/uvicorn 等），本项目完全用不到
     "gradio", "gradio_client", "fastapi", "uvicorn", "starlette", "websockets",
@@ -79,10 +91,14 @@ excludes = [
     "PySide6.QtDataVisualization", "PySide6.QtBluetooth", "PySide6.QtNfc",
 ]
 
+# torchvision 的 C++ 扩展（image/_C）与 torch 的 dylib 必须显式收集，
+# 否则打包后报「operator torchvision::nms does not exist」
+binaries = collect_dynamic_libs("torchvision") + collect_dynamic_libs("torch")
+
 a = Analysis(
     ["main.py"],
     pathex=[str(PC_APP), str(REPO)],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],
