@@ -39,3 +39,6 @@ pc_app/.venv-win/
 pc_app/build/
 pc_app/dist/
 *.spec.bak
+
+# ---- Windows 轮子下载缓存（约 360MB，可重新下载）----
+build_cache/
