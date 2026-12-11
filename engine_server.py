@@ -719,19 +719,66 @@ class EngineHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"ok": False, "error": "Not found"})
 
 
+def _is_process_alive(pid: int) -> bool:
+    """判断指定进程是否存活，跨平台。
+
+    POSIX 用 os.kill(pid, 0) 做纯探测（不发送信号）。
+    Windows 必须完全绕开 os.kill —— 它的任何信号值都会走 TerminateProcess，
+    os.kill(pid, 0) 会直接把目标进程杀掉。这里改用 WaitForSingleObject 探测。
+    """
+    if pid <= 0:
+        return False
+
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        SYNCHRONIZE = 0x00100000
+        WAIT_TIMEOUT = 0x00000102
+        ERROR_ACCESS_DENIED = 5
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+        handle = kernel32.OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, False, pid
+        )
+        if not handle:
+            # 打不开：进程已退出，或存在但无权限（后者仍算存活）
+            return ctypes.get_last_error() == ERROR_ACCESS_DENIED
+        try:
+            # 句柄可等待且仍在等待中 => 进程还在跑；有信号 => 已退出
+            return kernel32.WaitForSingleObject(handle, 0) == WAIT_TIMEOUT
+        finally:
+            kernel32.CloseHandle(handle)
+
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        # 进程存在，只是当前用户没权限给它发信号
+        return True
+    except OSError:
+        return False
+
+
 def _parent_watchdog(parent_pid: int, server: ThreadingHTTPServer):
     if parent_pid <= 1:
         return
     while True:
         time.sleep(2.0)
+        if _is_process_alive(parent_pid):
+            continue
         try:
-            os.kill(parent_pid, 0)
-        except OSError:
-            try:
-                server.shutdown()
-            except Exception:
-                pass
-            os._exit(0)
+            server.shutdown()
+        except Exception:
+            pass
+        os._exit(0)
 
 
 def main():
