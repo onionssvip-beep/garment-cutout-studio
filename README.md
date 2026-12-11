@@ -2,7 +2,7 @@
 
 <img src="docs/hero.svg" alt="白底精修台 — 商业服装白底抠图工作台" width="100%" />
 
-### 白底精修台 · Garment White Background Studio
+### 白底精修台 · Garment Cutout Studio
 
 **商业服装白底抠图 · macOS 原生 App · 100% 本地离线**
 

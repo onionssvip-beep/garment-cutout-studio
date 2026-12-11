@@ -24,7 +24,7 @@
     <circle cx="78" cy="84" r="4" fill="#5aa9ff"/>
     <text x="94" y="89" fill="#8fb6e8" font-size="14" letter-spacing="3">LOCAL-FIRST  /  macOS NATIVE  /  100% OFFLINE</text>
     <text x="72" y="164" fill="#ffffff" font-size="60" font-weight="700" letter-spacing="2">白底精修台</text>
-    <text x="74" y="202" fill="#8aa6c8" font-size="17" letter-spacing="3">GARMENT WHITE BACKGROUND STUDIO</text>
+    <text x="74" y="202" fill="#8aa6c8" font-size="17" letter-spacing="3">GARMENT CUTOUT STUDIO</text>
     <text x="72" y="250" fill="#d3e2f4" font-size="21">商业服装白底抠图 · 一键纯白底 / 透明底</text>
     <rect x="72" y="272" width="52" height="4" rx="2" fill="url(#accent)"/>
     <text x="72" y="307" fill="#6f8bad" font-size="14">SwiftUI  ·  BiRefNet  ·  MPS FP32  ·  图片不出本机</text>
