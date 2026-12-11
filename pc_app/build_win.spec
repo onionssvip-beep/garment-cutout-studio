@@ -16,14 +16,47 @@ from pathlib import Path
 # SPECPATH 由 PyInstaller 注入，指向本文件所在目录（pc_app）
 PC_APP = Path(SPECPATH).resolve()
 REPO = PC_APP.parent
-HF_CACHE = REPO / "hf_cache"
 
-datas = []
-if HF_CACHE.is_dir():
-    # 模型与分词器一起打包，保证离线可用
-    datas.append((str(HF_CACHE), "hf_cache"))
-else:
-    print("!! 警告：未找到 hf_cache/，打出来的包无法离线加载模型", file=sys.stderr)
+# 模型目录选择顺序：
+#   1) 环境变量 WHITEBG_HF_DIR（build_windows.bat 会设置）
+#   2) repo/hf_cache_win —— 由 tools/stage_hf_cache.py 拍平、可直接拷到 Windows
+#   3) repo/hf_cache —— macOS 本地的原始缓存（含符号链接）
+_candidates = []
+if os.environ.get("WHITEBG_HF_DIR"):
+    _candidates.append(Path(os.environ["WHITEBG_HF_DIR"]).expanduser())
+_candidates += [REPO / "hf_cache_win", REPO / "hf_cache"]
+HF_DIR = next((p for p in _candidates if (p / "hub").is_dir()), None)
+
+if HF_DIR is None:
+    raise SystemExit(
+        "\n[打包中止] 找不到模型缓存。请先执行：\n"
+        "    python pc_app/tools/stage_hf_cache.py\n"
+        "或把 hf_cache 放到仓库根目录。\n"
+    )
+
+
+def _check_weights(root: Path) -> None:
+    """权重是符号链接时，Windows 上会变成 0 字节死链，这里提前拦住。"""
+    files = list(root.rglob("model.safetensors")) + list(root.rglob("*.bin"))
+    if not files:
+        raise SystemExit("\n[打包中止] 模型目录里没有权重文件（model.safetensors）。\n")
+    for f in files:
+        try:
+            size = f.stat().st_size
+        except OSError:
+            size = 0
+        if size < 300 * 1024 * 1024:
+            raise SystemExit(
+                f"\n[打包中止] 权重文件只有 {size / 1024 / 1024:.0f} MB（应约 424 MB）：{f}\n"
+                "多半是符号链接没解开。请先执行：\n"
+                "    python pc_app/tools/stage_hf_cache.py\n"
+            )
+
+
+_check_weights(HF_DIR)
+
+datas = [(str(HF_DIR), "hf_cache")]
+print(f"[spec] 使用模型目录：{HF_DIR}")
 
 # 引擎是仓库根目录下的模块，必须显式声明，否则 PyInstaller 扫描不到
 hiddenimports = [

@@ -1,11 +1,15 @@
 # ---- 依赖与构建产物（体积大，可重新生成）----
 runtime/
+intel_mac/runtime_x86_64/
+intel_mac/downloads/
+intel_mac/hf_cache/
 venv/
 __pycache__/
 *.pyc
 
 # ---- 模型缓存（430MB，走 HuggingFace 下载）----
 hf_cache/
+hf_cache_win/
 
 # ---- 编译产物 ----
 *.app/

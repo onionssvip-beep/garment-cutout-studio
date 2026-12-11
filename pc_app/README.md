@@ -29,10 +29,10 @@ Windows 版把引擎放进**同一个进程**的后台线程：端口交给系�
 
 **免安装、不写注册表、可整体拷到别的电脑**。删掉文件夹即卸载。
 
-> 为什么不打成单个 exe 文件？
-> 单文件 exe 每次启动都要把 ~1.5GB 解压到临时目录，首启要 1–2 分钟、还占双份磁盘。
-> 目录版是"一个文件夹 + 一个 exe"，体验一样是双击即用，但启动快得多。
-> 如果确实需要单文件，见下方「自定义打包」。
+> 为什么不默认打成单个 exe 文件？
+> 单文件 exe 每次启动都要把 ~1.4GB 解压到临时目录，首启 1–2 分钟、还占双份磁盘。
+> 目录版是"一个文件夹 + 一个 exe"，体验一样是双击即用，但启动快得多（3–8 秒）。
+> **确实需要单文件**时，执行 `build_windows.bat onefile`，产物是 `dist\白底精修台.exe`。
 
 ### 2. 源码运行（开发调试）
 
@@ -60,6 +60,32 @@ build_windows.bat
 | 内存 | 建议 8GB 以上（模型推理峰值约 3GB） |
 | 磁盘 | 绿色版约 2GB，打包过程额外需要 4GB |
 | 显卡 | **不需要**。有 NVIDIA 显卡可换 CUDA 版加速 |
+
+## 把模型从 Mac 搬到 Windows（关键一步，别跳过）
+
+HuggingFace 缓存里的 `model.safetensors` **不是普通文件，而是符号链接**。
+直接把 `hf_cache` 拖到 U 盘 / 网盘 / 压缩包，链接会变成 **0 字节死链** ——
+现象是「程序能启动，但一直卡在模型加载」，排查起来极费时间。
+
+正确做法：**先在 Mac 上拍平，再拷贝**。
+
+```bash
+# 在 Mac 的仓库根目录执行（约 1 分钟，产出 424MB 普通文件）
+runtime/python/bin/python3 pc_app/tools/stage_hf_cache.py
+```
+
+脚本会：
+
+1. 把所有符号链接解开，写成真实文件
+2. 跳过 `blobs/`（避免重复占用 424MB）
+3. 校验权重是否为完整的 424MB、是否还有残留链接
+
+产出 `hf_cache_win/`（注意：**没有 `hub` 以外的冗余，可直接拷贝**）。
+把这个目录连同整个仓库一起拷到 Windows，放在仓库根目录即可——
+`build_windows.bat` 会自动识别 `hf_cache_win/`，失败时再回退到 `hf_cache/`。
+
+> 也可以只拷 `hf_cache_win` + `pc_app` + `engine_server.py` 到 Windows，
+> 不必搬整个仓库（`runtime/` 是 macOS 专用的，Windows 用不到）。
 
 ## 速度预期
 
@@ -121,8 +147,11 @@ pc_app/
 │  ├─ theme.py             三套配色与样式表
 │  └─ worker.py            线程任务封装
 ├─ assets/app.ico          程序图标
-├─ build_win.spec          PyInstaller 配置
-├─ build_windows.bat       一键打包
+├─ build_win.spec          PyInstaller 配置（目录版，推荐）
+├─ build_win_onefile.spec  PyInstaller 配置（单文件 exe）
+├─ build_windows.bat       一键打包（加参数 onefile 出单文件）
 ├─ run_dev.bat             源码运行
+├─ tools/make_ico.py       生成图标
+├─ tools/stage_hf_cache.py 拍平模型缓存（Mac → Windows 必做）
 └─ requirements-win.txt    锁定版本（与 macOS 内置 runtime 一致）
 ```

@@ -161,6 +161,7 @@ class MainWindow(QMainWindow):
     def set_engine_port(self, port):
         self.api.set_port(port)
         self.hint_right.setText(f"引擎：127.0.0.1:{port}")
+        self._health_ticks = 0
         self._health_timer = QTimer(self)
         self._health_timer.timeout.connect(self._poll_health)
         self._health_timer.start(700)
@@ -172,9 +173,13 @@ class MainWindow(QMainWindow):
         self.show_message(f"引擎启动失败：{message}", "error")
 
     def _poll_health(self):
+        self._health_ticks = getattr(self, "_health_ticks", 0) + 1
         try:
             health = self.api.health(timeout=2)
         except Exception:  # noqa: BLE001
+            if self._health_ticks > 160:      # 约 110 秒仍无响应
+                self._health_timer.stop()
+                self.set_engine_error("引擎无响应（端口未监听）")
             return
         status = health.get("status")
         if status == "ready":
@@ -189,7 +194,14 @@ class MainWindow(QMainWindow):
             self._health_timer.stop()
             self.set_engine_error(health.get("error") or "未知错误")
         else:
-            self.status_text.setText("模型加载中…")
+            self.status_text.setText(f"模型加载中…（{self._health_ticks * 0.7:.0f}s）")
+            # 正常 3~8 秒；超过 90 秒基本可判定 hf_cache 缺失或损坏
+            if self._health_ticks > 130:
+                self._health_timer.stop()
+                self.set_engine_error(
+                    "模型加载超时。请确认程序目录下的 hf_cache 文件夹完整"
+                    "（尤其 _internal/hf_cache/hub）"
+                )
 
     def _set_ready(self, ready):
         self.engine_ready = ready
