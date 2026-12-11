@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 272" width="1200" height="272" role="img" aria-label="处理链路：输入规范化、BiRefNet 推理、边缘精修、成片输出">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101b2e"/>
+      <stop offset="1" stop-color="#1c3459"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4d9bff"/>
+      <stop offset="1" stop-color="#7ad0e8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="272" fill="url(#bg)"/>
+  <g font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif">
+    <text x="28" y="34" fill="#ffffff" font-size="19" font-weight="700">处理链路 · 10 步精修</text>
+    <text x="1172" y="34" fill="#6f8bad" font-size="13" text-anchor="end">原图 → 纯白底 JPG / 透明底 PNG</text>
+  </g>
+
+  <g fill="#1a2b47" stroke="#3a5480" stroke-width="1.5">
+    <rect x="24" y="52" width="270" height="190" rx="16"/>
+    <rect x="316" y="52" width="270" height="190" rx="16"/>
+    <rect x="608" y="52" width="270" height="190" rx="16"/>
+    <rect x="900" y="52" width="270" height="190" rx="16"/>
+  </g>
+
+  <g stroke="url(#accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M298 147 H310"/>
+    <path d="M590 147 H602"/>
+    <path d="M882 147 H894"/>
+  </g>
+
+  <g font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif">
+    <circle cx="56" cy="86" r="14" fill="#4d9bff"/>
+    <text x="56" y="91" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">1</text>
+    <text x="80" y="91" fill="#ffffff" font-size="19" font-weight="700">输入规范化</text>
+    <text x="44" y="132" fill="#a8bdd8" font-size="14">EXIF 转正 · 强制 RGB</text>
+    <text x="44" y="160" fill="#a8bdd8" font-size="14">可选 CLAHE 引导增强</text>
+    <text x="44" y="188" fill="#a8bdd8" font-size="14">分档推理边长 1536–2560</text>
+    <text x="44" y="220" fill="#6f8bad" font-size="12">解决白衣 + 白墙粘连</text>
+
+    <circle cx="348" cy="86" r="14" fill="#4d9bff"/>
+    <text x="348" y="91" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">2</text>
+    <text x="372" y="91" fill="#ffffff" font-size="19" font-weight="700">BiRefNet 推理</text>
+    <text x="336" y="132" fill="#a8bdd8" font-size="14">MPS 加速 · 强制 FP32</text>
+    <text x="336" y="160" fill="#a8bdd8" font-size="14">sigmoid alpha 蒙版</text>
+    <text x="336" y="188" fill="#a8bdd8" font-size="14">双三次放大回原图尺寸</text>
+    <text x="336" y="220" fill="#6f8bad" font-size="12">FP16 在 MPS 会溢出产生黑块</text>
+
+    <circle cx="640" cy="86" r="14" fill="#4d9bff"/>
+    <text x="640" y="91" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">3</text>
+    <text x="664" y="91" fill="#ffffff" font-size="19" font-weight="700">边缘精修</text>
+    <text x="628" y="128" fill="#a8bdd8" font-size="14">导向滤波 · 边缘内缩</text>
+    <text x="628" y="152" fill="#a8bdd8" font-size="14">阈值截断 0.03 / 0.98</text>
+    <text x="628" y="176" fill="#a8bdd8" font-size="14">fur_boost 毛绒 · 三级去色溢</text>
+    <text x="628" y="200" fill="#a8bdd8" font-size="14">货号纸检测并保留</text>
+    <text x="628" y="226" fill="#6f8bad" font-size="12">底噪清零，主体实心锁定</text>
+
+    <circle cx="932" cy="86" r="14" fill="#4d9bff"/>
+    <text x="932" y="91" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">4</text>
+    <text x="956" y="91" fill="#ffffff" font-size="19" font-weight="700">成片输出</text>
+    <text x="920" y="132" fill="#a8bdd8" font-size="14">JPG 严格 RGB(255,255,255)</text>
+    <text x="920" y="160" fill="#a8bdd8" font-size="14">PNG 完整 RGBA 透明通道</text>
+    <text x="920" y="188" fill="#a8bdd8" font-size="14">原始分辨率 · 防覆盖重命名</text>
+    <text x="920" y="220" fill="#6f8bad" font-size="12">批量队列支持失败一键重试</text>
+  </g>
+</svg>
