@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Network
 import SwiftUI
 
 @MainActor
@@ -64,6 +65,47 @@ final class StudioEngine: ObservableObject {
         return URL(fileURLWithPath: fm.currentDirectoryPath)
     }
 
+    /// 找到一个本机可用的端口，被占用则重挑，避免引擎启动即崩溃。
+    private func findAvailablePort() -> Int? {
+        for _ in 0..<60 {
+            let candidate = Int.random(in: 18910...19890)
+            if !Self.isPortInUse(candidate) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
+    /// 判断端口是否已被占用：尝试连接本机该端口。
+    /// 能连上说明有程序在监听（端口被占）；连不上说明空闲。
+    /// 使用 Network.framework 而非裸 socket：App 沙箱下 socket() 可能受限导致误判。
+    private static func isPortInUse(_ port: Int) -> Bool {
+        let semaphore = DispatchSemaphore(value: 0)
+        var inUse = false
+        let queue = DispatchQueue(label: "port.check")
+        let connection = NWConnection(
+            host: .ipv4(.loopback),
+            port: NWEndpoint.Port(rawValue: UInt16(port))!,
+            using: .tcp
+        )
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                inUse = true
+                semaphore.signal()
+            case .failed, .waiting, .cancelled:
+                semaphore.signal()
+            default:
+                break
+            }
+        }
+        connection.start(queue: queue)
+        // 最多等 0.4 秒，超时视为空闲
+        _ = semaphore.wait(timeout: .now() + 0.4)
+        connection.cancel()
+        return inUse
+    }
+
     func startEngine() {
         let baseDir = locateBaseDirectory()
         let scriptURL = baseDir.appendingPathComponent("engine_server.py")
@@ -87,7 +129,11 @@ final class StudioEngine: ObservableObject {
             return
         }
 
-        let port = Int.random(in: 18910...19890)
+        guard let port = findAvailablePort() else {
+            engineStatus = "error"
+            engineError = "连续 60 次都找不到可用端口（18910–19890 似乎都被占用），请关闭其他占用程序后重试。"
+            return
+        }
         api = StudioAPIClient(port: port)
         engineStatus = "loading"
         engineError = ""
@@ -134,6 +180,14 @@ final class StudioEngine: ObservableObject {
         healthTask = Task {
             for _ in 0..<180 {
                 if Task.isCancelled { return }
+                // 引擎进程已退出（常见于端口绑定失败）——立即报错，不必等超时
+                if let proc = self.backendProcess, !proc.isRunning {
+                    if self.engineStatus != "ready" {
+                        self.engineStatus = "error"
+                        self.engineError = "推理引擎启动后立即退出（可能是端口被占用或 Python 环境异常）。"
+                    }
+                    return
+                }
                 if let health = try? await client.fetchHealth() {
                     self.deviceName = health.device
                     self.loadTime = health.load_time

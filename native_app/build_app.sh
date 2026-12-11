@@ -22,6 +22,7 @@ swiftc \
   -target arm64-apple-macosx14.0 \
   -framework SwiftUI \
   -framework AppKit \
+  -framework Network \
   -framework UniformTypeIdentifiers \
   -framework ImageIO \
   "$SRC_DIR/Models.swift" \
