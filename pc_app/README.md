@@ -125,6 +125,13 @@ A：装一次 [Microsoft VC++ 2015-2022 运行库](https://aka.ms/vs/17/release/
 **Q：中文路径出问题**
 A：代码全程用 `pathlib`，正常支持中文。若遇到异常，先把图片目录换成纯英文路径复现一次。
 
+**Q：打包后启动，日志里报 `operator torchvision::nms does not exist`**
+A：说明 torchvision 的 C++ 扩展没被正确收进包。spec 里已加
+`collect_dynamic_libs("torchvision")`；若仍出现，把 `build_win.spec` 里的
+`binaries=...` 换成 `--collect-all torchvision`（命令行）或
+`from PyInstaller.utils.hooks import collect_all; d,b,h = collect_all("torchvision")`。
+**源码方式（`run_dev.bat`）不会触发这个问题**，可先用它确认功能正常。
+
 **Q：杀毒软件报毒**
 A：PyInstaller 打包的程序常被误报。可加白名单，或改用源码运行。
 
