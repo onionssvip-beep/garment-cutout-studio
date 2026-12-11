@@ -141,8 +141,7 @@ engine_server.py          推理引擎（纯标准库 ThreadingHTTPServer）
 | `runtime/` | 1.6 GB | 无 Python，引擎起不来 |
 | `hf_cache/` | 430 MB | 模型无法离线加载，卡在启动超时 |
 
-> [!WARNING]
-> **不能只拷 `.app`**。App 靠同级目录定位 `engine_server.py`，单独拖走必然打不开。
+> ⚠️ **不能只拷 `.app`**。App 靠同级目录定位 `engine_server.py`，单独拖走必然打不开。
 
 **目标机要求**
 
