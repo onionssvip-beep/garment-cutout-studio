@@ -127,6 +127,9 @@ engine_server.py          推理引擎（纯标准库 ThreadingHTTPServer）
 
 `legacy/` 是上一代 Gradio 浏览器界面，本地保留作备用方案，不纳入版本控制。
 
+`pc_app/` 是 **Windows 版**（跨平台原生界面）：界面用 PySide6 重写，算法复用同一份
+`engine_server.py`，可打包为免安装绿色版。详见 [pc_app/README.md](pc_app/README.md)。
+
 ## 📦 迁移到另一台电脑
 
 <details>

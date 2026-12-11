@@ -1,0 +1,25 @@
+# 版本与 macOS 版内置 runtime 完全一致（见仓库根目录 requirements.lock.txt），
+# 避免两端行为差异。以下均有 Windows (win_amd64) 官方轮子。
+#
+# 目标 Python：3.11（与 macOS 内置 runtime 的 3.11.10 对齐）
+
+PySide6-Essentials==6.8.1
+
+torch==2.15.0
+torchvision==0.29.2
+transformers==5.27.0
+timm==1.0.32
+einops==0.8.2
+kornia==0.9.2
+scikit-image==0.26.0
+pillow==11.3.0
+numpy==2.4.6
+scipy==1.17.1
+opencv-python==5.1.0.95
+
+pyinstaller>=6.11
+
+# ---- 想用 NVIDIA 显卡加速（快 5~10 倍）时，把 torch/torchvision 换成 CUDA 版 ----
+# 注意：CUDA 版体积约 3GB（会打进 exe），CPU 版约 300MB。
+# 先确认目标机器有 NVIDIA 显卡且驱动较新，再执行：
+#   pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.15.0 torchvision==0.29.2

@@ -26,3 +26,9 @@ legacy/
 # ---- 本地临时/测试输出 ----
 *.log
 tmp/
+
+# ---- Windows 版（pc_app）构建产物 ----
+pc_app/.venv-win/
+pc_app/build/
+pc_app/dist/
+*.spec.bak
