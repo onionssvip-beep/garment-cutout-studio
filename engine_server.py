@@ -337,13 +337,13 @@ def process_garment(
             np.rint(np.clip(alpha_np * 255.0, 0.0, 255.0)).astype(np.uint8),
         ])
         corner = [int(x) for x in rgba[0, 0]]
-        return Image.fromarray(rgba, mode="RGBA"), corner
+        return Image.fromarray(rgba), corner
     else:
         alpha_3d = alpha_np[..., None]
         composited = fg_np * alpha_3d + 1.0 * (1.0 - alpha_3d)
         out_uint8 = np.rint(np.clip(composited * 255.0, 0.0, 255.0)).astype(np.uint8)
         corner = [int(x) for x in out_uint8[0, 0]]
-        return Image.fromarray(out_uint8, mode="RGB"), corner
+        return Image.fromarray(out_uint8), corner
 
 
 def save_output_image(
