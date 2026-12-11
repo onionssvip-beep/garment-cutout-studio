@@ -35,8 +35,10 @@ struct BatchWorkspaceView: View {
                     folderCard(
                         title: "输出文件夹",
                         subtitle: engine.batchOutputDir.isEmpty
-                            ? "选完原图会自动填入默认路径，也可自选"
-                            : "保留原始文件名 · 绝不覆盖原图",
+                            ? "请手动选择，不会自动填入"
+                            : (settings.overwriteExisting
+                                ? "保留原始文件名 · 同名将被覆盖"
+                                : "保留原始文件名 · 同名自动加后缀"),
                         path: engine.batchOutputDir,
                         icon: "tray.and.arrow.down",
                         isTargeted: $isDropOutputTargeted,
@@ -353,6 +355,13 @@ struct BatchWorkspaceView: View {
                             .foregroundStyle(palette.primaryText)
                             .lineLimit(1)
                             .truncationMode(.middle)
+                        if item.renamed == true, let saved = item.saved_name, !saved.isEmpty {
+                            Text("→ \(saved)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(palette.accent)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
                         if !item.error.isEmpty {
                             Text(item.error)
                                 .font(.system(size: 11))

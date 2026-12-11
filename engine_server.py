@@ -54,6 +54,7 @@ BATCH_STATE = {
     "total": 0,
     "success": 0,
     "failed": 0,
+    "renamed": 0,
     "current_file": "",
     "elapsed": 0.0,
     "avg_sec": 0.0,
@@ -342,16 +343,45 @@ def process_garment(
         return Image.fromarray(out_uint8, mode="RGB"), corner
 
 
-def save_output_image(img: Image.Image, src_path: Path, out_dir: Path, is_png: bool) -> Path:
+def save_output_image(
+    img: Image.Image,
+    src_path: Path,
+    out_dir: Path,
+    is_png: bool,
+    overwrite: bool = False,
+) -> tuple[Path, bool]:
+    """保存成片，返回 (实际路径, 是否因重名被改名)。
+
+    overwrite=False（默认）：目标已存在时依次尝试 `名-1`、`名-2`…，绝不覆盖已有成片。
+    overwrite=True：直接覆盖同名文件。
+    """
     if is_png:
         save_name = src_path.name if src_path.suffix.lower() == ".png" else f"{src_path.stem}.png"
-        save_file = out_dir / save_name
-        img.save(save_file, compress_level=3)
     else:
         save_name = src_path.name if src_path.suffix.lower() in {".jpg", ".jpeg"} else f"{src_path.stem}.jpg"
-        save_file = out_dir / save_name
+
+    save_file = out_dir / save_name
+    renamed = False
+
+    # APFS 默认不区分大小写，Path.exists() 已能正确识别 A.JPG 与 a.jpg 视为同一文件
+    if not overwrite and save_file.exists():
+        stem, suffix = save_file.stem, save_file.suffix
+        n = 1
+        while True:
+            candidate = out_dir / f"{stem}-{n}{suffix}"
+            if not candidate.exists():
+                save_file = candidate
+                renamed = True
+                break
+            n += 1
+            if n > 10000:
+                raise RuntimeError(f"同名文件过多，无法为 {save_name} 生成不冲突的文件名")
+
+    if is_png:
+        img.save(save_file, compress_level=3)
+    else:
         img.save(save_file, quality=98, subsampling=0)
-    return save_file
+    return save_file, renamed
 
 
 def _batch_worker(files: list[Path], out_path: Path, params: dict):
@@ -363,6 +393,7 @@ def _batch_worker(files: list[Path], out_path: Path, params: dict):
     edge_sharpen = bool(params.get("edge_sharpen", False))
     keep_sku_note = bool(params.get("keep_sku_note", False))
     decontaminate = bool(params.get("decontaminate", True))
+    overwrite = bool(params.get("overwrite", False))
 
     t_all = time.time()
     total = len(files)
@@ -395,14 +426,30 @@ def _batch_worker(files: list[Path], out_path: Path, params: dict):
                     decontaminate=decontaminate,
                     export_png_alpha=is_png,
                 )
-                save_output_image(res_im, f, out_path, is_png)
+                save_file, renamed = save_output_image(res_im, f, out_path, is_png, overwrite=overwrite)
             dt = round(time.time() - t_one, 2)
-            item = {"name": f.name, "status": "ok", "elapsed": dt, "error": ""}
+            item = {
+                "name": f.name,
+                "status": "ok",
+                "elapsed": dt,
+                "error": "",
+                "saved_name": save_file.name,
+                "renamed": renamed,
+            }
             with BATCH_LOCK:
                 BATCH_STATE["success"] += 1
+                if renamed:
+                    BATCH_STATE["renamed"] += 1
         except Exception as exc:
             dt = round(time.time() - t_one, 2)
-            item = {"name": f.name, "status": "error", "elapsed": dt, "error": str(exc)}
+            item = {
+                "name": f.name,
+                "status": "error",
+                "elapsed": dt,
+                "error": str(exc),
+                "saved_name": "",
+                "renamed": False,
+            }
             with BATCH_LOCK:
                 BATCH_STATE["failed"] += 1
 
@@ -434,10 +481,12 @@ def _batch_worker(files: list[Path], out_path: Path, params: dict):
         BATCH_STATE["current_file"] = ""
         BATCH_STATE["elapsed"] = round(time.time() - t_all, 1)
         BATCH_STATE["eta_sec"] = 0.0
+        renamed_n = BATCH_STATE["renamed"]
+        tail = f"，其中 {renamed_n} 张因重名已加后缀保存" if renamed_n > 0 else ""
         if BATCH_STATE["failed"] > 0:
-            BATCH_STATE["summary"] = f"全部完成 · 成功 {BATCH_STATE['success']} 张，失败 {BATCH_STATE['failed']} 张"
+            BATCH_STATE["summary"] = f"全部完成 · 成功 {BATCH_STATE['success']} 张，失败 {BATCH_STATE['failed']} 张{tail}"
         else:
-            BATCH_STATE["summary"] = f"全部完成 · 共导出 {BATCH_STATE['success']} 张"
+            BATCH_STATE["summary"] = f"全部完成 · 共导出 {BATCH_STATE['success']} 张{tail}"
 
 
 class EngineHandler(BaseHTTPRequestHandler):
@@ -498,7 +547,7 @@ class EngineHandler(BaseHTTPRequestHandler):
                         export_png_alpha=is_png,
                     )
                 run_dir = Path(tempfile.mkdtemp(dir=SESSION_TEMP_DIR, prefix="single_"))
-                save_file = save_output_image(res_im, input_path, run_dir, is_png)
+                save_file, _ = save_output_image(res_im, input_path, run_dir, is_png)
 
                 # 同时保存一份最大边 2200px 的快速预览图，让 UI 秒开无卡顿，同时导出时使用 100% 原始无损大图
                 preview_file = run_dir / ("preview.png" if is_png else "preview.jpg")
@@ -559,6 +608,17 @@ class EngineHandler(BaseHTTPRequestHandler):
             out_path.mkdir(parents=True, exist_ok=True)
             STOP_BATCH_EVENT.clear()
 
+            # 预检重名：统计输出目录里已存在的同名文件数量，供 UI 提示
+            is_png = body.get("output_format", "jpg") == "png"
+            conflicts = 0
+            for f in files:
+                if is_png:
+                    nm = f.name if f.suffix.lower() == ".png" else f"{f.stem}.png"
+                else:
+                    nm = f.name if f.suffix.lower() in {".jpg", ".jpeg"} else f"{f.stem}.jpg"
+                if (out_path / nm).exists():
+                    conflicts += 1
+
             with BATCH_LOCK:
                 BATCH_STATE.update({
                     "running": True,
@@ -567,6 +627,7 @@ class EngineHandler(BaseHTTPRequestHandler):
                     "total": len(files),
                     "success": 0,
                     "failed": 0,
+                    "renamed": 0,
                     "current_file": files[0].name,
                     "elapsed": 0.0,
                     "avg_sec": 0.0,
@@ -577,7 +638,12 @@ class EngineHandler(BaseHTTPRequestHandler):
                 })
 
             threading.Thread(target=_batch_worker, args=(files, out_path, body), daemon=True).start()
-            self._send_json(200, {"ok": True, "total": len(files)})
+            self._send_json(200, {
+                "ok": True,
+                "total": len(files),
+                "conflicts": conflicts,
+                "overwrite": bool(body.get("overwrite", False)),
+            })
             return
 
         if self.path == "/batch/stop":

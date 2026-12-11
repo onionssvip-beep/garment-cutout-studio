@@ -152,6 +152,7 @@ struct MattingSettings: Equatable {
     var decontaminate: Bool = true
     var edgeSharpen: Bool = false
     var keepSkuNote: Bool = false
+    var overwriteExisting: Bool = false
     var outputFormat: OutputFormat = .jpg
 
     mutating func reset() {
@@ -162,6 +163,7 @@ struct MattingSettings: Equatable {
         decontaminate = true
         edgeSharpen = false
         keepSkuNote = false
+        overwriteExisting = false
         outputFormat = .jpg
     }
 
@@ -201,6 +203,8 @@ struct SingleProcessResponse: Codable {
 struct BatchStartResponse: Codable {
     let ok: Bool
     let total: Int?
+    let conflicts: Int?
+    let overwrite: Bool?
     let error: String?
 }
 
@@ -209,6 +213,8 @@ struct BatchItem: Codable, Identifiable {
     let status: String
     let elapsed: Double
     let error: String
+    let saved_name: String?
+    let renamed: Bool?
     var id: String { "\(name)-\(elapsed)-\(status)" }
 }
 
@@ -219,6 +225,7 @@ struct BatchStatus: Codable {
     let total: Int
     let success: Int
     let failed: Int
+    let renamed: Int?
     let current_file: String
     let elapsed: Double
     let avg_sec: Double
@@ -229,7 +236,7 @@ struct BatchStatus: Codable {
 
     static let idle = BatchStatus(
         running: false, stopped: false, done: 0, total: 0,
-        success: 0, failed: 0, current_file: "", elapsed: 0,
+        success: 0, failed: 0, renamed: 0, current_file: "", elapsed: 0,
         avg_sec: 0, eta_sec: 0, output_dir: "", summary: "", items: []
     )
 }

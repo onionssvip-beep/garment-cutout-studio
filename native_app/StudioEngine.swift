@@ -247,11 +247,12 @@ final class StudioEngine: ObservableObject {
     func setBatchInputFolder(_ path: String) {
         let cleaned = path.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return }
+        // 换了原图文件夹就必须重新选择输出文件夹，避免误写入上一批的目录
+        if batchInputDir != cleaned {
+            batchOutputDir = ""
+        }
         batchInputDir = cleaned
         batchError = ""
-        if batchOutputDir.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            batchOutputDir = "\(cleaned)_白底输出"
-        }
         Task.detached(priority: .utility) {
             let count = StudioFileHelper.countImages(in: cleaned)
             await MainActor.run {
@@ -286,6 +287,7 @@ final class StudioEngine: ObservableObject {
             "decontaminate": settings.decontaminate,
             "edge_sharpen": settings.edgeSharpen,
             "keep_sku_note": settings.keepSkuNote,
+            "overwrite": settings.overwriteExisting,
             "output_format": settings.outputFormat.rawValue
         ]
 
@@ -293,6 +295,13 @@ final class StudioEngine: ObservableObject {
             do {
                 let resp = try await client.startBatch(payload: payload)
                 if resp.ok {
+                    if let n = resp.conflicts, n > 0 {
+                        if resp.overwrite == true {
+                            showToast("将覆盖 \(n) 个同名文件")
+                        } else {
+                            showToast("\(n) 个同名文件将自动加后缀保存")
+                        }
+                    }
                     startBatchPolling()
                 } else {
                     self.batchError = resp.error ?? "无法启动批量任务"

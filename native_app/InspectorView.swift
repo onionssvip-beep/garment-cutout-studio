@@ -94,23 +94,35 @@ struct InspectorView: View {
 
                 // 导出格式卡片
                 inspectorCard(title: "导出格式", subtitle: settings.outputFormat.detailLabel) {
-                    HStack(spacing: 6) {
-                        ForEach(OutputFormat.allCases) { fmt in
-                            Button {
-                                settings.outputFormat = fmt
-                            } label: {
-                                Text(fmt.shortLabel)
-                                    .font(.system(size: 12, weight: settings.outputFormat == fmt ? .semibold : .medium))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 8)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(settings.outputFormat == fmt ? palette.accent : palette.elevatedBg)
-                                    )
-                                    .foregroundStyle(settings.outputFormat == fmt ? Color.white : palette.primaryText)
+                    VStack(spacing: 11) {
+                        HStack(spacing: 6) {
+                            ForEach(OutputFormat.allCases) { fmt in
+                                Button {
+                                    settings.outputFormat = fmt
+                                } label: {
+                                    Text(fmt.shortLabel)
+                                        .font(.system(size: 12, weight: settings.outputFormat == fmt ? .semibold : .medium))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                .fill(settings.outputFormat == fmt ? palette.accent : palette.elevatedBg)
+                                        )
+                                        .foregroundStyle(settings.outputFormat == fmt ? Color.white : palette.primaryText)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
+
+                        Divider().overlay(palette.border)
+
+                        toggleRow(
+                            title: "覆盖同名成片",
+                            subtitle: settings.overwriteExisting
+                                ? "已开启：同名文件将被直接替换"
+                                : "默认关闭：同名文件自动加 -1、-2 后缀",
+                            isOn: $settings.overwriteExisting
+                        )
                     }
                 }
 
